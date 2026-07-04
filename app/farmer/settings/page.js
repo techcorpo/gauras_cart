@@ -13,6 +13,7 @@ export default function FarmerSettings() {
   const [blocks, setBlocks] = useState([]);
   const [districtId, setDistrictId] = useState('');
   const [blockId, setBlockId] = useState('');
+  const [pin, setPin] = useState({ current:'', next:'', confirm:'' });
 
   useEffect(() => {
     (async () => {
@@ -20,9 +21,15 @@ export default function FarmerSettings() {
         const { profile } = await Farmer.settings();
         setP({ full_name:profile.full_name||'', phone:profile.phone||'', email:profile.email||'', address:profile.address||'' });
         setDistrictId(profile.district_id||''); setBlockId(profile.block_id||'');
-        const { districts } = await Geo.districts(); setDistricts(districts);
-        if (profile.district_id) { const b = await Geo.blocks(profile.district_id); setBlocks(b.blocks); }
-      } catch {}
+        try {
+          const { districts } = await Geo.districts(); setDistricts(districts);
+          if (profile.district_id) { const b = await Geo.blocks(profile.district_id); setBlocks(b.blocks); }
+        } catch (e) {
+          toast(e.message);
+        }
+      } catch (e) {
+        toast(e.message);
+      }
     })();
   }, []);
 
@@ -38,12 +45,17 @@ export default function FarmerSettings() {
         <div className="space-y-4">
           <div><div className="label">{t('Name')}</div><input className="input" value={p.full_name} onChange={e=>setP({...p,full_name:e.target.value})} /></div>
           <div className="grid md:grid-cols-2 gap-4">
-            <div><div className="label">{t('Mobile Number')}</div><input className="input bg-slate-100 dark:bg-[#0e1512]" value={p.phone} disabled /></div>
+            <div><div className="label">{t('Mobile Number')}</div><input className="input" value={p.phone} onChange={e=>setP({...p,phone:e.target.value})} /></div>
             <div><div className="label">{t('Email')}</div><input className="input" value={p.email} onChange={e=>setP({...p,email:e.target.value})} placeholder="you@example.com" /></div>
           </div>
           <div><div className="label">{t('Address')}</div><input className="input" value={p.address} onChange={e=>setP({...p,address:e.target.value})} /></div>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div><div className="label">{t('Current PIN')}</div><input className="input tracking-[0.35em] text-center font-bold" type="password" inputMode="numeric" maxLength={4} value={pin.current} onChange={e=>setPin({...pin,current:e.target.value.replace(/[^0-9]/g,'').slice(0,4)})} /></div>
+            <div><div className="label">{t('New PIN')}</div><input className="input tracking-[0.35em] text-center font-bold" type="password" inputMode="numeric" maxLength={4} value={pin.next} onChange={e=>setPin({...pin,next:e.target.value.replace(/[^0-9]/g,'').slice(0,4)})} /></div>
+            <div><div className="label">{t('Confirm New PIN')}</div><input className="input tracking-[0.35em] text-center font-bold" type="password" inputMode="numeric" maxLength={4} value={pin.confirm} onChange={e=>setPin({...pin,confirm:e.target.value.replace(/[^0-9]/g,'').slice(0,4)})} /></div>
+          </div>
         </div>
-        <div className="mt-4 text-right"><button className="btn btn-primary" onClick={async()=>{ if(!p.full_name.trim()){toast(t('Name is required'));return;} try{ await Farmer.saveProfile(p.full_name,p.email,p.address); toast(t('Profile saved')); }catch(e){toast(e.message);} }}>{t('Save Profile')}</button></div>
+        <div className="mt-4 text-right"><button className="btn btn-primary" onClick={async()=>{ if(!p.full_name.trim()){toast(t('Name is required'));return;} if(!p.phone.trim()){toast(t('Mobile number is required'));return;} if(pin.next || pin.confirm || pin.current){ if(pin.next!==pin.confirm){toast(t('PINs do not match'));return;} if(!/^[0-9]{4}$/.test(pin.next)){toast(t('New PIN must be exactly 4 digits'));return;} if(!pin.current){toast(t('Current PIN is required to change PIN'));return;} } try{ await Farmer.saveProfile(p.full_name,p.phone,p.email,p.address,pin.current||null,pin.next||null); setPin({current:'',next:'',confirm:''}); toast(t('Profile saved')); }catch(e){toast(e.message);} }}>{t('Save Profile')}</button></div>
       </div>
 
       <div className="card p-6">

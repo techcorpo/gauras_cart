@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import FodderShell from '../../../components/FodderShell';
 import { useToast } from '../../../components/Toast';
-import { Orders } from '../../../lib/api';
+import { Farmer, Orders } from '../../../lib/api';
 import { useUI } from '../../../components/Providers';
 
 export default function FarmerOrder() {
@@ -25,7 +25,16 @@ export default function FarmerOrder() {
   async function place(){
     const items = products.filter(p=>Number(qty[p.id])>0).map(p=>({ product_id:p.id, quantity:Number(qty[p.id]) }));
     setBusy(true);
-    try { const r = await Orders.placeFarmerOrder({ distributor_id:did, season:season||null, items }); toast(t('Order')+' #'+r.order_number+' '+t('placed')); setTimeout(()=>router.replace('/farmer/dashboard'),1200); }
+    try {
+      const { profile } = await Farmer.settings();
+      if (!profile.address || !profile.block_id) {
+        toast(t('Please update your address and block in Settings before placing an order'));
+        router.push('/farmer/settings');
+        setBusy(false);
+        return;
+      }
+      const r = await Orders.placeFarmerOrder({ distributor_id:did, season:season||null, items }); toast(t('Order')+' #'+r.order_number+' '+t('placed')); setTimeout(()=>router.replace('/farmer/dashboard'),1200);
+    }
     catch(e){ toast(e.message); setBusy(false); }
   }
 

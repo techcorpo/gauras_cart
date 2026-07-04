@@ -39,16 +39,17 @@ export default function ManufacturerProducts() {
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-[#fbfdfc] dark:bg-[#101a15] text-slate-500 text-xs uppercase">
-            <tr>{['SKU','Name','Category','Unit','Base Price','Status','Actions'].map(h=><th key={h} className="text-left p-3">{t(h)}</th>)}</tr>
+            <tr>{['SKU','Name','Category','Unit','Base Price','Min Order','Status','Actions'].map(h=><th key={h} className="text-left p-3">{t(h)}</th>)}</tr>
           </thead>
           <tbody>
-            {rows.length===0 && <tr><td colSpan={7} className="p-8 text-center text-slate-400">{t('No products yet.')}</td></tr>}
+            {rows.length===0 && <tr><td colSpan={8} className="p-8 text-center text-slate-400">{t('No products yet.')}</td></tr>}
             {rows.map(p=>(
               <tr key={p.id} className="border-t border-[#f0f3f1] dark:border-[#24332b]">
                 <td className="p-3">{p.sku}</td>
                 <td className="p-3 font-semibold">{p.name}{p.catalog_name && <span className="pill bg-brand-light text-brand ml-2">{p.catalog_name}</span>}</td>
                 <td className="p-3">{p.category||'-'}</td><td className="p-3">{p.unit}</td>
                 <td className="p-3">₹{Number(p.base_price).toFixed(2)}</td>
+                <td className="p-3">{Number(p.min_order_qty)>0 ? `${Number(p.min_order_qty)} ${p.unit}` : <span className="text-slate-400">{t('No limit')}</span>}</td>
                 <td className="p-3"><span className={`pill ${p.is_active?'bg-[#e5f5eb] text-brand':'bg-[#fdecec] text-[#b64b4b]'}`}>{p.is_active?t('Active'):t('Inactive')}</span></td>
                 <td className="p-3 space-x-1">
                   <button className="btn btn-secondary h-8 px-2 text-xs" onClick={()=>{setEdit({...p});setCatResults([]);setCatQ('');}}>{t('Edit')}</button>

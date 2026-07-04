@@ -27,8 +27,12 @@ export async function POST(req) {
         return NextResponse.json({ error: 'Direct manufacturer buying is not enabled for your account' }, { status: 403 });
     }
 
-    const ub = await client.query('SELECT block_id FROM users WHERE id=$1', [u.id]);
-    const blockId = ub.rows[0] && ub.rows[0].block_id;
+    const ub = await client.query('SELECT address, block_id FROM users WHERE id=$1', [u.id]);
+    const profile = ub.rows[0];
+    if (!profile?.address || !profile?.block_id) {
+      return NextResponse.json({ error: 'Please update your address and block in Settings before placing an order' }, { status: 400 });
+    }
+    const blockId = profile.block_id;
     await client.query('BEGIN');
     const ord = await client.query(
       `INSERT INTO orders (buyer_user_id,seller_id,placed_by,block_id,season,status,total_amount)
