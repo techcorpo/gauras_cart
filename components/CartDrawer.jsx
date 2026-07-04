@@ -5,7 +5,7 @@ import { ShoppingCart, X, ShoppingBag, Truck, Minus, Plus, ArrowLeft } from 'luc
 import { useCart } from './CartProvider';
 import { useToast } from './Toast';
 import { useUI } from './Providers';
-import { Orders } from '../lib/api';
+import { Orders, Farmer } from '../lib/api';
 import { productEmoji, productGradient } from '../lib/placeholder';
 
 export default function CartDrawer() {
@@ -32,6 +32,14 @@ export default function CartDrawer() {
     if (cart.items.length === 0) return;
     setBusy(true);
     try {
+      const { profile } = await Farmer.settings();
+      if (!profile.address || !profile.block_id) {
+        toast(t('Please update your address and block in Settings before placing an order'));
+        cart.setOpen(false);
+        router.push('/farmer/settings');
+        setBusy(false);
+        return;
+      }
       let placed = 0;
       for (const [seller_id, g] of Object.entries(groups)) {
         const items = g.items.map((x) => ({ product_id: x.product.id, quantity: x.quantity }));

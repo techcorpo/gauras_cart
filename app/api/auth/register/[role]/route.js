@@ -19,6 +19,9 @@ export async function POST(req, { params }) {
     if (!/^[0-9]{4}$/.test(String(secret))) {
       return NextResponse.json({ error: 'PIN must be exactly 4 digits' }, { status: 400 });
     }
+    if (!body.district_id) {
+      return NextResponse.json({ error: 'District is required' }, { status: 400 });
+    }
   } else if (String(secret).length < 6) {
     return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 });
   }
@@ -51,10 +54,10 @@ export async function POST(req, { params }) {
     }
 
     const u = await client.query(
-      `INSERT INTO users (phone, email, password_hash, role, full_name, status, org_id, block_id, address)
-       VALUES ($1,$2,$3,$4,$5,'pending',$6,$7,$8)
+      `INSERT INTO users (phone, email, password_hash, role, full_name, status, org_id, block_id, district_id, address)
+       VALUES ($1,$2,$3,$4,$5,'pending',$6,$7,$8,$9)
        RETURNING id, role, full_name, phone, email, status`,
-      [phone, email || null, password_hash, role, full_name, org_id, block_id, body.address || null]
+      [phone, email || null, password_hash, role, full_name, org_id, block_id, role === 'farmer' ? body.district_id || null : null, body.address || null]
     );
 
     if (role === 'distributor' && Array.isArray(body.block_ids)) {

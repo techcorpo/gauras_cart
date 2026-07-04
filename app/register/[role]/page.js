@@ -80,6 +80,7 @@ export default function RegisterRole() {
       if (!/^[0-9]{4}$/.test(String(form.pin || ''))) { setErr('PIN must be exactly 4 digits'); return; }
       if (form.pin !== form.confirmPin) { setErr('PINs do not match'); return; }
       payload.pin = form.pin;
+      payload.district_id = form.district_id || null;
       payload.block_id = form.block_id || null;
     } else {
       if (form.password !== form.confirm) { setErr('Passwords do not match'); return; }
@@ -100,7 +101,16 @@ export default function RegisterRole() {
       payload.society_code = form.society_code || null;
     }
     const hasSecret = role === 'farmer' ? !!payload.pin : !!payload.password;
-    if (!payload.full_name || !payload.phone || !hasSecret) { setErr('Please fill all required fields'); return; }
+    if (role === 'farmer') {
+      if (form.pin !== form.confirmPin) { setErr('PINs do not match'); return; }
+      if (!form.farmerName?.trim()) { setErr('Name is required'); return; }
+      if (!form.phone?.trim()) { setErr('Mobile number is required'); return; }
+      if (!form.district_id) { setErr('District is required'); return; }
+      if (!form.pin || !form.confirmPin) { setErr('PIN and confirm PIN are required'); return; }
+    } else {
+      if (form.password !== form.confirm) { setErr('Passwords do not match'); return; }
+      if (!payload.full_name || !payload.phone || !hasSecret) { setErr('Please fill all required fields'); return; }
+    }
     setBusy(true);
     try {
       const r = await fetch('/api/auth/register/' + role, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });

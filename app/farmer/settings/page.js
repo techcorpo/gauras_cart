@@ -60,7 +60,7 @@ export default function FarmerSettings() {
             </select>
           </div>
         </div>
-        <div className="mt-4 text-right"><button className="btn btn-primary" onClick={async()=>{ if(!blockId){toast(t('Select a block'));return;} try{ await Farmer.saveBlock(blockId); toast(t('Location saved')); }catch(e){toast(e.message);} }}>{t('Save Location')}</button></div>
+        <div className="mt-4 text-right"><button className="btn btn-primary" onClick={async()=>{ if(!districtId){toast(t('Select a district'));return;} try{ await Farmer.saveLocation(districtId, blockId); toast(t('Location saved')); }catch(e){toast(e.message);} }}>{t('Save Location')}</button></div>
       </div>
     </FodderShell>
   );
