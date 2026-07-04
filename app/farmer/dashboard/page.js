@@ -7,6 +7,7 @@ import OrderPipeline from '../../../components/OrderPipeline';
 import { Orders } from '../../../lib/api';
 import { useToast } from '../../../components/Toast';
 import { useUI } from '../../../components/Providers';
+import ChatIcon from '../../../components/ChatIcon';
 
 export default function FarmerDashboard() {
   const toast = useToast();
@@ -69,7 +70,7 @@ export default function FarmerDashboard() {
                     <span className="mx-2 text-slate-300">|</span>
                     <span className="text-slate-500">{new Date(o.created_at).toLocaleDateString()}</span>
                     <span className="mx-2 text-slate-300">|</span>
-                    <span className="text-slate-500">{o.distributor_name}</span>
+                    <span className="text-slate-500 inline-flex items-center gap-2">{o.distributor_name}<ChatIcon otherUserId={o.chat_user_id} otherUserName={o.distributor_name} orderId={o.id} orderLabel={`Order #${o.order_number}`} /></span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-bold">₹{Number(o.total_amount).toFixed(2)}</span>

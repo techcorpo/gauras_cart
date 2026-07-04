@@ -5,6 +5,7 @@ import { useToast } from '../../../components/Toast';
 import PaymentModal from '../../../components/PaymentModal';
 import { Orders } from '../../../lib/api';
 import { useUI } from '../../../components/Providers';
+import ChatIcon from '../../../components/ChatIcon';
 
 const pill = s => ({placed:'bg-[#e8f1fb] text-[#32638f]',confirmed:'bg-[#e5f5eb] text-brand',shipped:'bg-[#fff4dc] text-[#9a6a12]',delivered:'bg-[#e5f5eb] text-brand',cancelled:'bg-[#fdecec] text-[#b64b4b]'}[s]||'bg-slate-100 text-slate-600');
 
@@ -54,7 +55,7 @@ export default function DistributorOrders() {
               {items.map(it=>(
                 <tr key={it.order_item_id} className="border-t border-[#f0f3f1] dark:border-[#24332b]">
                   <td className="p-3">{it.aggregated_into ? <span className="pill bg-[#e5f5eb] text-brand">{t('in PO')}</span> : <input type="checkbox" checked={sel.has(it.order_item_id)} onChange={()=>toggle(it)} />}</td>
-                  <td className="p-3">{it.farmer_name}</td><td className="p-3">{it.block_name||'-'}</td>
+                  <td className="p-3"><span className="inline-flex items-center gap-2">{it.farmer_name}<ChatIcon otherUserId={it.farmer_id} otherUserName={it.farmer_name} orderId={it.order_id} orderLabel={`Order #${it.order_number}`} /></span></td><td className="p-3">{it.block_name||'-'}</td>
                   <td className="p-3 font-semibold">{it.product_name}</td><td className="p-3">{it.manufacturer_name}</td>
                   <td className="p-3">
                     {editQty?.order_item_id === it.order_item_id ? (
@@ -91,7 +92,7 @@ export default function DistributorOrders() {
               {pos.length===0 && <tr><td colSpan={7} className="p-8 text-center text-slate-400">{t('No purchase orders yet.')}</td></tr>}
               {pos.map(p=>(
                 <tr key={p.id} className="border-t border-[#f0f3f1] dark:border-[#24332b]">
-                  <td className="p-3">#{p.order_number}</td><td className="p-3">{p.manufacturer_name}</td><td className="p-3">{p.season||'-'}</td>
+                  <td className="p-3">#{p.order_number}</td><td className="p-3"><span className="inline-flex items-center gap-2">{p.manufacturer_name}<ChatIcon otherUserId={p.chat_user_id} otherUserName={p.manufacturer_name} orderId={p.id} orderLabel={`PO #${p.order_number}`} /></span></td><td className="p-3">{p.season||'-'}</td>
                   <td className="p-3">₹{Number(p.total_amount).toFixed(2)}</td>
                   <td className="p-3"><span className={`pill ${pill(p.status)}`}>{t(p.status)}</span></td>
                   <td className="p-3"><span className={`pill ${p.payment_status==='paid'?'bg-[#e5f5eb] text-brand':'bg-[#fff4dc] text-[#9a6a12]'}`}>{t(p.payment_status)}</span></td>

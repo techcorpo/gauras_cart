@@ -9,6 +9,7 @@ import { useCart } from './CartProvider';
 import { usePWA } from './PWAContext';
 import Topbar from './Topbar';
 import CartDrawer from './CartDrawer';
+import ChatInboxBadge from './ChatInboxBadge';
 
 // Amazon/FodderZon-style shell: dark sticky header + search + department bar + cart.
 // `search`, `onSearch`, `category`, `onCategory` are optional (storefront uses them).
@@ -109,6 +110,7 @@ export default function FodderShell({ role, search, onSearch, category, onCatego
               </div>
             </div>
             <button onClick={logout} title="Logout" className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300"><LogOut className="w-4 h-4" /></button>
+            <ChatInboxBadge />
             {user.role === 'farmer' && (
               <button onClick={()=>cart.setOpen(true)} className="relative p-2 bg-slate-800 hover:bg-slate-700 rounded-lg">
                 <ShoppingCart className="w-5 h-5 text-amber-400" />

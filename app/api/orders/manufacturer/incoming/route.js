@@ -13,6 +13,7 @@ export async function GET(req) {
       SELECT o.id,o.order_number,o.status,o.payment_status,o.season,o.total_amount,o.created_at,
              o.buyer_org_id, o.buyer_user_id,
              COALESCE(d.name, fu.full_name) AS distributor_name,
+             COALESCE(o.buyer_user_id, (SELECT id FROM users WHERE org_id=o.buyer_org_id ORDER BY created_at ASC LIMIT 1)) AS chat_user_id,
              CASE WHEN o.buyer_org_id IS NOT NULL THEN 'distributor' ELSE 'farmer' END AS buyer_kind
         FROM orders o
         LEFT JOIN organizations d ON d.id=o.buyer_org_id

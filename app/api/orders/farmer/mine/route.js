@@ -5,7 +5,9 @@ export async function GET(req) {
   try {
     const u = requireRole(req, 'farmer');
     const orders = await query(`SELECT o.id,o.order_number,o.status,o.payment_status,o.season,o.total_amount,o.created_at,
-      s.name AS distributor_name FROM orders o JOIN organizations s ON s.id=o.seller_id
+      s.name AS distributor_name,
+      (SELECT id FROM users WHERE org_id=s.id ORDER BY created_at ASC LIMIT 1) AS chat_user_id
+      FROM orders o JOIN organizations s ON s.id=o.seller_id
       WHERE o.buyer_user_id=$1 ORDER BY o.created_at DESC`, [u.id]);
     const ids = orders.rows.map(o=>o.id); let byOrder={};
     if (ids.length) {

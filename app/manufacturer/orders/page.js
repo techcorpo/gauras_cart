@@ -6,6 +6,7 @@ import PaymentModal from '../../../components/PaymentModal';
 import ConsignmentModal from '../../../components/ConsignmentModal';
 import { Orders, Consignments } from '../../../lib/api';
 import { useUI } from '../../../components/Providers';
+import ChatIcon from '../../../components/ChatIcon';
 
 const NEXT = { placed:['confirmed','cancelled'], confirmed:['shipped','cancelled'], shipped:['delivered'], delivered:[], cancelled:[] };
 const pill = s => ({placed:'bg-[#e8f1fb] text-[#32638f]',confirmed:'bg-[#e5f5eb] text-brand',shipped:'bg-[#fff4dc] text-[#9a6a12]',delivered:'bg-[#e5f5eb] text-brand',cancelled:'bg-[#fdecec] text-[#b64b4b]'}[s]||'');
@@ -32,7 +33,10 @@ export default function ManufacturerOrders() {
           <div key={po.id} className="card overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-[#eef2ef] dark:border-[#24332b] flex-wrap gap-2">
               <div>
-                <div className="font-extrabold">{po.distributor_name}</div>
+                <div className="font-extrabold flex items-center gap-2">
+                  {po.distributor_name}
+                  <ChatIcon otherUserId={po.chat_user_id} otherUserName={po.distributor_name} orderId={po.id} orderLabel={`PO #${po.order_number}`} />
+                </div>
                 <div className="text-xs text-slate-500">PO #{po.order_number} · {po.season||'—'} · {new Date(po.created_at).toLocaleDateString()}</div>
               </div>
               <div className="flex gap-2">
