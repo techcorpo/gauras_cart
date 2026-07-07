@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Package, ShoppingBag, TrendingUp, Coins, Boxes } from 'lucide-react';
 import FodderShell from '../../../components/FodderShell';
@@ -15,15 +15,22 @@ export default function FarmerDashboard() {
   const [stats, setStats] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedId, setSelectedId] = useState('');
 
   useEffect(() => {
     (async () => {
       try {
         const [s, m] = await Promise.all([Orders.statsFarmer(), Orders.farmerMine()]);
         setStats(s.stats); setOrders(m.orders);
+        if (m.orders?.length) setSelectedId(m.orders[0].id);
       } catch (e) { toast(e.message); } finally { setLoading(false); }
     })();
   }, []);
+
+  const selectedOrder = useMemo(
+    () => orders.find(o => o.id === selectedId) || orders[0],
+    [orders, selectedId]
+  );
 
   return (
     <FodderShell role="farmer">
@@ -48,9 +55,28 @@ export default function FarmerDashboard() {
 
       {/* Orders with pipeline */}
       <div className="card">
-        <div className="p-4 border-b border-slate-100 dark:border-[#24332b] flex items-center gap-2">
-          <Package className="w-5 h-5 text-amber-500" />
-          <h2 className="font-bold">{t('My Shipments')}</h2>
+        <div className="p-4 border-b border-slate-100 dark:border-[#24332b] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Package className="w-5 h-5 text-amber-500" />
+            <h2 className="font-bold">{t('My Shipments')}</h2>
+          </div>
+          {orders.length > 1 && (
+            <div className="flex items-center gap-2 text-sm">
+              <label className="text-slate-500">{t('Show order:')}</label>
+              <select
+                className="input py-1"
+                value={selectedId}
+                onChange={(e) => setSelectedId(e.target.value)}
+              >
+                {orders.map((o, i) => (
+                  <option key={o.id} value={o.id}>
+                    {i === 0 ? `${t('Latest')} — ` : ''}
+                    #{o.order_number} · {new Date(o.created_at).toLocaleDateString()} · ₹{Number(o.total_amount).toFixed(2)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
         <div className="p-4 space-y-4">
           {loading ? (
@@ -61,36 +87,39 @@ export default function FarmerDashboard() {
               <p>{t('No orders yet.')}</p>
               <Link href="/farmer/shop" className="btn btn-primary inline-flex">{t('Start Shopping')}</Link>
             </div>
-          ) : (
-            orders.map(o => (
-              <div key={o.id} className="bg-slate-50 dark:bg-[#101a15] p-4 rounded-2xl border border-slate-200 dark:border-[#24332b] space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div>
-                    <span className="font-bold">{t('Order')} #{o.order_number}</span>
-                    <span className="mx-2 text-slate-300">|</span>
-                    <span className="text-slate-500">{new Date(o.created_at).toLocaleDateString()}</span>
-                    <span className="mx-2 text-slate-300">|</span>
-                    <span className="text-slate-500 inline-flex items-center gap-2">{o.distributor_name}<ChatIcon otherUserId={o.chat_user_id} otherUserName={o.distributor_name} orderId={o.id} orderLabel={`Order #${o.order_number}`} /></span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold">₹{Number(o.total_amount).toFixed(2)}</span>
-                    <span className={`pill ${o.payment_status==='paid'?'bg-[#e5f5eb] text-brand':'bg-[#fff4dc] text-[#9a6a12]'}`}>{o.payment_status}</span>
-                  </div>
-                </div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 pl-2 border-l-2 border-amber-400 space-y-0.5">
-                  {(o.items||[]).map((it, i) => (
-                    <div key={i} className="flex justify-between">
-                      <span>{it.product_name} <strong>×{Number(it.quantity)}</strong></span>
-                      <span>₹{Number(it.line_total).toFixed(2)}</span>
+          ) : selectedOrder ? (
+            (() => {
+              const o = selectedOrder;
+              return (
+                <div key={o.id} className="bg-slate-50 dark:bg-[#101a15] p-4 rounded-2xl border border-slate-200 dark:border-[#24332b] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                      <span className="font-bold">{t('Order')} #{o.order_number}</span>
+                      <span className="mx-2 text-slate-300">|</span>
+                      <span className="text-slate-500">{new Date(o.created_at).toLocaleDateString()}</span>
+                      <span className="mx-2 text-slate-300">|</span>
+                      <span className="text-slate-500 inline-flex items-center gap-2">{o.distributor_name}<ChatIcon otherUserId={o.chat_user_id} otherUserName={o.distributor_name} orderId={o.id} orderLabel={`Order #${o.order_number}`} /></span>
                     </div>
-                  ))}
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold">₹{Number(o.total_amount).toFixed(2)}</span>
+                      <span className={`pill ${o.payment_status==='paid'?'bg-[#e5f5eb] text-brand':'bg-[#fff4dc] text-[#9a6a12]'}`}>{o.payment_status}</span>
+                    </div>
+                  </div>
+                  <div className="text-xs text-slate-600 dark:text-slate-300 pl-2 border-l-2 border-amber-400 space-y-0.5">
+                    {(o.items||[]).map((it, i) => (
+                      <div key={i} className="flex justify-between">
+                        <span>{it.product_name} <strong>×{Number(it.quantity)}</strong></span>
+                        <span>₹{Number(it.line_total).toFixed(2)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="pt-2">
+                    <OrderPipeline status={(o.items?.[0]?.alloc_status) || o.status} />
+                  </div>
                 </div>
-                <div className="pt-2">
-                  <OrderPipeline status={(o.items?.[0]?.alloc_status) || o.status} />
-                </div>
-              </div>
-            ))
-          )}
+              );
+            })()
+          ) : null}
         </div>
       </div>
     </FodderShell>
