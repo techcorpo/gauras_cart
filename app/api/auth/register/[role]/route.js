@@ -9,10 +9,12 @@ export async function POST(req, { params }) {
   if (!VALID.includes(role)) return NextResponse.json({ error: 'Invalid role' }, { status: 400 });
 
   const body = await req.json();
-  const { full_name, phone, email } = body;
+  const fullName = String(body.full_name || '').trim();
+  const normalizedPhone = String(body.phone || '').trim();
+  const normalizedEmail = body.email ? String(body.email).trim() : null;
   // Farmers authenticate with a 4-digit PIN; others use a password.
   const secret = role === 'farmer' ? body.pin : body.password;
-  if (!full_name || !phone || !secret) {
+  if (!fullName || !normalizedPhone || !secret) {
     return NextResponse.json({ error: role === 'farmer' ? 'full_name, phone and PIN are required' : 'full_name, phone and password are required' }, { status: 400 });
   }
   if (role === 'farmer') {
@@ -29,7 +31,7 @@ export async function POST(req, { params }) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
-    const exists = await client.query('SELECT 1 FROM users WHERE phone = $1', [phone]);
+    const exists = await client.query('SELECT 1 FROM users WHERE phone = $1', [normalizedPhone]);
     if (exists.rowCount > 0) { await client.query('ROLLBACK'); return NextResponse.json({ error: 'Phone number already registered' }, { status: 409 }); }
 
     const password_hash = await bcrypt.hash(String(secret), 10);
@@ -57,7 +59,7 @@ export async function POST(req, { params }) {
       `INSERT INTO users (phone, email, password_hash, role, full_name, status, org_id, block_id, district_id, address)
        VALUES ($1,$2,$3,$4,$5,'pending',$6,$7,$8,$9)
        RETURNING id, role, full_name, phone, email, status`,
-      [phone, email || null, password_hash, role, full_name, org_id, block_id, role === 'farmer' ? body.district_id || null : null, body.address || null]
+      [normalizedPhone, normalizedEmail, password_hash, role, fullName, org_id, block_id, role === 'farmer' ? body.district_id || null : null, body.address || null]
     );
 
     if (role === 'distributor' && Array.isArray(body.block_ids)) {

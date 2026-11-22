@@ -19,6 +19,13 @@ const TITLES = {
   farmer: 'Farmer Registration',
 };
 
+function Field({ label, children }) {
+  const { t } = useUI();
+  return (
+    <div><div className="label">{t(label)}</div>{children}</div>
+  );
+}
+
 export default function RegisterRole() {
   const router = useRouter();
   const { role } = useParams();
@@ -33,11 +40,8 @@ export default function RegisterRole() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  if (!TITLES[role]) {
-    return <div className="min-h-screen grid place-items-center">Unknown role. <Link href="/register" className="text-brand ml-1">Go back</Link></div>;
-  }
-
   useEffect(() => {
+    if (!role || !TITLES[role]) return;
     geo('/geo/districts').then(d => setDistricts(d.districts)).catch(() => {});
     if (role === 'distributor') {
       // society codes defined by manufacturers (for 'Is member of')
@@ -53,6 +57,10 @@ export default function RegisterRole() {
       }).catch(() => {});
     }
   }, [role]);
+
+  if (!TITLES[role]) {
+    return <div className="min-h-screen grid place-items-center">Unknown role. <Link href="/register" className="text-brand ml-1">Go back</Link></div>;
+  }
 
   function set(k, v) { setForm(f => ({ ...f, [k]: v })); }
 
@@ -84,6 +92,7 @@ export default function RegisterRole() {
       payload.block_id = form.block_id || null;
     } else {
       if (form.password !== form.confirm) { setErr('Passwords do not match'); return; }
+      if (!form.password || form.password.length < 6) { setErr('Password must be at least 6 characters'); return; }
       payload.password = form.password;
     }
     if (role === 'manufacturer') {
@@ -121,11 +130,6 @@ export default function RegisterRole() {
     } catch (e2) { setErr(e2.message); setBusy(false); }
   }
 
-  // Field auto-translates its label via t().
-  const Field = ({ label, children }) => (
-    <div><div className="label">{t(label)}</div>{children}</div>
-  );
-
   return (
     <div className="min-h-screen bg-slate-900 py-8 px-4">
       <div className="absolute top-4 right-4 z-20"><Topbar fixed={false} /></div>
@@ -146,21 +150,21 @@ export default function RegisterRole() {
 
         <form onSubmit={submit} className="p-7 space-y-4">
           {role === 'farmer' && (<>
-            <Field label="Name"><input className="input" onChange={e=>set('farmerName',e.target.value)} placeholder={t('Name')} /></Field>
-            <Field label="Address"><input className="input" onChange={e=>set('address',e.target.value)} placeholder={t('Address')} /></Field>
+            <Field label="Name"><input id="farmer-name" name="farmerName" className="input" value={form.farmerName||''} onChange={e=>set('farmerName',e.target.value)} placeholder={t('Name')} /></Field>
+            <Field label="Address"><input id="farmer-address" name="address" className="input" value={form.address||''} onChange={e=>set('address',e.target.value)} placeholder={t('Address')} /></Field>
             <div className="grid md:grid-cols-2 gap-4">
-              <Field label="Contact Number"><input className="input" onChange={e=>set('phone',e.target.value)} placeholder={t('Contact Number')} /></Field>
-              <Field label="Email (optional)"><input className="input" onChange={e=>set('email',e.target.value)} placeholder="you@example.com" /></Field>
+              <Field label="Contact Number"><input id="farmer-phone" name="phone" className="input" value={form.phone||''} onChange={e=>set('phone',e.target.value)} placeholder={t('Contact Number')} /></Field>
+              <Field label="Email (optional)"><input id="farmer-email" name="email" className="input" value={form.email||''} onChange={e=>set('email',e.target.value)} placeholder="you@example.com" /></Field>
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <Field label="District">
-                <select className="input" onChange={e=>onDistrict(e.target.value)}>
+                <select id="farmer-district" name="district_id" className="input" value={form.district_id||''} onChange={e=>onDistrict(e.target.value)}>
                   <option value="">{t('Select District')}</option>
                   {districts.map(d=> <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
               </Field>
               <Field label="Block">
-                <select className="input" value={form.block_id||''} onChange={e=>set('block_id',e.target.value)}>
+                <select id="farmer-block" name="block_id" className="input" value={form.block_id||''} onChange={e=>set('block_id',e.target.value)}>
                   <option value="">{t('Select Block')}</option>
                   {blocks.map(b=> <option key={b.id} value={b.id}>{b.name}</option>)}
                 </select>
@@ -169,46 +173,46 @@ export default function RegisterRole() {
           </>)}
 
           {role === 'manufacturer' && (<>
-            <Field label="Company Name"><input className="input" onChange={e=>set('companyName',e.target.value)} placeholder={t('Company Name')} /></Field>
-            <Field label="Address"><input className="input" onChange={e=>set('address',e.target.value)} placeholder={t('Address')} /></Field>
+            <Field label="Company Name"><input id="manufacturer-company" name="companyName" className="input" value={form.companyName||''} onChange={e=>set('companyName',e.target.value)} placeholder={t('Company Name')} /></Field>
+            <Field label="Address"><input id="manufacturer-address" name="address" className="input" value={form.address||''} onChange={e=>set('address',e.target.value)} placeholder={t('Address')} /></Field>
             <div className="grid md:grid-cols-2 gap-4">
-              <Field label="Contact Person"><input className="input" onChange={e=>set('contactPerson',e.target.value)} placeholder={t('Name')} /></Field>
-              <Field label="Contact Number"><input className="input" onChange={e=>set('phone',e.target.value)} placeholder={t('Contact Number')} /></Field>
+              <Field label="Contact Person"><input id="manufacturer-contact" name="full_name" className="input" value={form.contactPerson||''} onChange={e=>set('contactPerson',e.target.value)} placeholder={t('Name')} /></Field>
+              <Field label="Contact Number"><input id="manufacturer-phone" name="phone" className="input" value={form.phone||''} onChange={e=>set('phone',e.target.value)} placeholder={t('Contact Number')} /></Field>
             </div>
             <Field label="District">
-              <select className="input" onChange={e=>onDistrict(e.target.value)}>
+              <select id="manufacturer-district" name="district_id" className="input" value={form.district_id||''} onChange={e=>onDistrict(e.target.value)}>
                 <option value="">{t('Select District')}</option>
                 {districts.map(d=> <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             </Field>
             <div className="grid md:grid-cols-2 gap-4 items-end">
               <Field label="Society Code (optional)">
-                <input className="input" maxLength={10} value={form.society_code||''}
+                <input id="manufacturer-society" name="society_code" className="input" maxLength={10} value={form.society_code||''}
                   onChange={e=>set('society_code', e.target.value.toUpperCase().slice(0,10))}
                   placeholder="e.g. SANCHI" />
               </Field>
               <label className="flex items-center gap-2 text-sm font-medium pb-2">
-                <input type="checkbox" checked={!!form.is_exclusive} onChange={e=>set('is_exclusive', e.target.checked)} />
+                <input id="manufacturer-exclusive" name="is_exclusive" type="checkbox" checked={!!form.is_exclusive} onChange={e=>set('is_exclusive', e.target.checked)} />
                 {t("Exclusive (only this society's distributors can sell my products)")}
               </label>
             </div>
-            <Field label="Email (optional)"><input className="input" onChange={e=>set('email',e.target.value)} placeholder="you@example.com" /></Field>
+            <Field label="Email (optional)"><input id="manufacturer-email" name="email" className="input" value={form.email||''} onChange={e=>set('email',e.target.value)} placeholder="you@example.com" /></Field>
           </>)}
 
           {role === 'distributor' && (<>
-            <Field label="Distributorship Name"><input className="input" onChange={e=>set('distributorshipName',e.target.value)} placeholder={t('Distributorship Name')} /></Field>
-            <Field label="Address"><input className="input" onChange={e=>set('address',e.target.value)} placeholder={t('Address')} /></Field>
+            <Field label="Distributorship Name"><input id="distributor-name" name="distributorshipName" className="input" value={form.distributorshipName||''} onChange={e=>set('distributorshipName',e.target.value)} placeholder={t('Distributorship Name')} /></Field>
+            <Field label="Address"><input id="distributor-address" name="address" className="input" value={form.address||''} onChange={e=>set('address',e.target.value)} placeholder={t('Address')} /></Field>
             <div className="grid md:grid-cols-2 gap-4">
-              <Field label="Registration Number"><input className="input" onChange={e=>set('registrationNumber',e.target.value)} placeholder={t('Registration Number')} /></Field>
-              <Field label="Chairman Name"><input className="input" onChange={e=>set('chairmanName',e.target.value)} placeholder={t('Chairman Name')} /></Field>
+              <Field label="Registration Number"><input id="distributor-registration" name="registration_number" className="input" value={form.registrationNumber||''} onChange={e=>set('registrationNumber',e.target.value)} placeholder={t('Registration Number')} /></Field>
+              <Field label="Chairman Name"><input id="distributor-chairman" name="chairperson_name" className="input" value={form.chairmanName||''} onChange={e=>set('chairmanName',e.target.value)} placeholder={t('Chairman Name')} /></Field>
             </div>
             <div className="grid md:grid-cols-2 gap-4">
-              <Field label="Contact Person"><input className="input" onChange={e=>set('contactPerson',e.target.value)} placeholder={t('Contact Person')} /></Field>
-              <Field label="Contact Number"><input className="input" onChange={e=>set('phone',e.target.value)} placeholder={t('Contact Number')} /></Field>
+              <Field label="Contact Person"><input id="distributor-contact" name="full_name" className="input" value={form.contactPerson||''} onChange={e=>set('contactPerson',e.target.value)} placeholder={t('Contact Person')} /></Field>
+              <Field label="Contact Number"><input id="distributor-phone" name="phone" className="input" value={form.phone||''} onChange={e=>set('phone',e.target.value)} placeholder={t('Contact Number')} /></Field>
             </div>
-            <Field label="Email (optional)"><input className="input" onChange={e=>set('email',e.target.value)} placeholder="you@example.com" /></Field>
+            <Field label="Email (optional)"><input id="distributor-email" name="email" className="input" value={form.email||''} onChange={e=>set('email',e.target.value)} placeholder="you@example.com" /></Field>
             <Field label="Is member of">
-              <select className="input" value={form.society_code||''} onChange={e=>set('society_code', e.target.value)}>
+              <select id="distributor-society" name="society_code" className="input" value={form.society_code||''} onChange={e=>set('society_code', e.target.value)}>
                 <option value="">{t('Select society')}</option>
                 {societies.map(s=> <option key={s.society_code} value={s.society_code}>{s.society_code}{s.is_exclusive ? ' (exclusive)' : ''}</option>)}
               </select>
@@ -222,7 +226,7 @@ export default function RegisterRole() {
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                       {g.blocks.map(b => (
                         <label key={b.id} className="flex items-center gap-2 text-sm">
-                          <input type="checkbox" checked={selectedBlocks.has(b.id)} onChange={()=>toggleBlock(b.id)} /> {b.name}
+                          <input id={`distributor-block-${b.id}`} name="block_ids" type="checkbox" value={b.id} checked={selectedBlocks.has(b.id)} onChange={()=>toggleBlock(b.id)} /> {b.name}
                         </label>
                       ))}
                     </div>
@@ -236,18 +240,18 @@ export default function RegisterRole() {
           {role === 'farmer' ? (
             <div className="grid md:grid-cols-2 gap-4">
               <Field label="4-digit PIN">
-                <input className="input tracking-[0.5em] text-center font-bold" type="password" inputMode="numeric" maxLength={4}
+                <input id="farmer-pin" name="pin" className="input tracking-[0.5em] text-center font-bold" type="password" inputMode="numeric" maxLength={4}
                   value={form.pin||''} onChange={e=>set('pin', e.target.value.replace(/[^0-9]/g,'').slice(0,4))} placeholder="••••" />
               </Field>
               <Field label="Confirm PIN">
-                <input className="input tracking-[0.5em] text-center font-bold" type="password" inputMode="numeric" maxLength={4}
+                <input id="farmer-confirm-pin" name="confirmPin" className="input tracking-[0.5em] text-center font-bold" type="password" inputMode="numeric" maxLength={4}
                   value={form.confirmPin||''} onChange={e=>set('confirmPin', e.target.value.replace(/[^0-9]/g,'').slice(0,4))} placeholder="••••" />
               </Field>
             </div>
           ) : (
             <div className="grid md:grid-cols-2 gap-4">
-              <Field label="Password"><input className="input" type="password" onChange={e=>set('password',e.target.value)} placeholder={t('Password')} /></Field>
-              <Field label="Confirm Password"><input className="input" type="password" onChange={e=>set('confirm',e.target.value)} placeholder={t('Confirm Password')} /></Field>
+              <Field label="Password"><input id={`${role}-password`} name="password" className="input" type="password" value={form.password||''} onChange={e=>set('password',e.target.value)} placeholder={t('Password')} /></Field>
+              <Field label="Confirm Password"><input id={`${role}-confirm-password`} name="confirm" className="input" type="password" value={form.confirm||''} onChange={e=>set('confirm',e.target.value)} placeholder={t('Confirm Password')} /></Field>
             </div>
           )}
 
