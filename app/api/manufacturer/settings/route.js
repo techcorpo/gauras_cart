@@ -9,10 +9,12 @@ export async function GET(req) {
     const orgId = await getOrgId(u.id);
     if (!orgId) return NextResponse.json({ error: 'No organization' }, { status: 400 });
     const year = parseInt(new URL(req.url).searchParams.get('year'),10) || new Date().getFullYear();
-    const cap = await query(`SELECT season, tonnes FROM manufacturer_capacity WHERE manufacturer_id=$1 AND cycle_year=$2`, [orgId, year]);
+    const [cap, blk, org] = await Promise.all([
+      query(`SELECT season, tonnes FROM manufacturer_capacity WHERE manufacturer_id=$1 AND cycle_year=$2`, [orgId, year]),
+      query(`SELECT block_id FROM manufacturer_blocks WHERE manufacturer_id=$1`, [orgId]),
+      query(`SELECT society_code, is_exclusive FROM organizations WHERE id=$1`, [orgId]),
+    ]);
     const capacity = {}; SEASONS.forEach(s=>capacity[s]=0); cap.rows.forEach(r=>capacity[r.season]=Number(r.tonnes));
-    const blk = await query(`SELECT block_id FROM manufacturer_blocks WHERE manufacturer_id=$1`, [orgId]);
-    const org = await query(`SELECT society_code, is_exclusive FROM organizations WHERE id=$1`, [orgId]);
     const society = org.rows[0] || { society_code: null, is_exclusive: false };
     return NextResponse.json({
       year, capacity, blockIds: blk.rows.map(r=>r.block_id),

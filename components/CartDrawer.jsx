@@ -90,10 +90,15 @@ export default function CartDrawer() {
                         <p className="text-[10px] text-slate-400">{it.product.unit} · {it.product.manufacturer_name || ''}</p>
                         <div className="flex justify-between items-center pt-1.5">
                           <span className="font-black text-sm">₹{Number(it.product.price ?? it.product.base_price).toFixed(2)}</span>
-                          <div className="flex items-center gap-1 bg-white dark:bg-[#15201b] rounded-md border border-slate-200 dark:border-[#2c4034]">
-                            <button onClick={() => cart.setQty(it.product.id, it.quantity - 1)} className="px-2 py-1 text-slate-500"><Minus className="w-3 h-3" /></button>
-                            <span className="font-bold text-xs px-1">{it.quantity}</span>
-                            <button onClick={() => cart.setQty(it.product.id, it.quantity + 1)} className="px-2 py-1 text-slate-500"><Plus className="w-3 h-3" /></button>
+                          <div className="flex flex-col items-end gap-1">
+                            <button onClick={() => cart.remove(it.product.id)} className="text-[10px] font-semibold text-rose-600 hover:text-rose-700 underline underline-offset-2">
+                              {t('Remove')}
+                            </button>
+                            <div className="flex items-center gap-1 bg-white dark:bg-[#15201b] rounded-md border border-slate-200 dark:border-[#2c4034]">
+                              <button onClick={() => cart.setQty(it.product.id, it.quantity - 1)} className="px-2 py-1 text-slate-500"><Minus className="w-3 h-3" /></button>
+                              <span className="font-bold text-xs px-1">{it.quantity}</span>
+                              <button onClick={() => cart.setQty(it.product.id, it.quantity + 1)} className="px-2 py-1 text-slate-500"><Plus className="w-3 h-3" /></button>
+                            </div>
                           </div>
                         </div>
                       </div>

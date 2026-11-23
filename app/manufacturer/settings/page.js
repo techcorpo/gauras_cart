@@ -19,16 +19,20 @@ export default function ManufacturerSettings() {
   useEffect(() => {
     (async () => {
       try {
-        const s = await Manufacturer.settings(year);
+        const [s, { districts }, { blocks }] = await Promise.all([
+          Manufacturer.settings(year), Geo.districts(), Geo.blocks(),
+        ]);
         setCap({ ...{ kharif:0,rabi:0,zaid:0,annual:0 }, ...s.capacity });
         setSel(new Set(s.blockIds||[]));
         setSocietyCode(s.society_code || '');
         setIsExclusive(!!s.is_exclusive);
-      } catch {}
-      try {
-        const { districts } = await Geo.districts();
-        const out = [];
-        for (const d of districts) { const b = await Geo.blocks(d.id); out.push({ d, blocks: b.blocks }); }
+        const byDistrict = new Map();
+        for (const block of blocks) {
+          const group = byDistrict.get(block.district_id) || [];
+          group.push(block);
+          byDistrict.set(block.district_id, group);
+        }
+        const out = districts.map(d => ({ d, blocks: byDistrict.get(d.id) || [] }));
         setDistricts(out);
       } catch {}
     })();

@@ -23,7 +23,7 @@ export async function GET(req) {
     if (!districtId) return NextResponse.json({ products: [], allow_merchant_buying: allowDirect });
 
     // Distributor products in the selected district.
-    const dist = await query(`
+    const distQuery = query(`
       SELECT DISTINCT ON (dist.id, p.id)
              p.id, p.name, p.category, p.unit, p.base_price, p.min_order_qty, p.transport_charges_per_moq,
              COALESCE(dp.price, p.base_price) AS price,
@@ -43,11 +43,9 @@ export async function GET(req) {
         AND ${exclusivityWhereSQL('dist', 'm')}
       ORDER BY dist.id, p.id, p.name`, [districtId]);
 
-    let direct = { rows: [] };
-    if (allowDirect) {
-      // Manufacturer-direct products for manufacturers serving the district
-      // (via manufacturer_blocks). Seller = manufacturer org.
-      direct = await query(`
+    // Manufacturer-direct products can be fetched alongside distributor
+    // products; neither query depends on the other's results.
+    const directQuery = allowDirect ? query(`
         SELECT DISTINCT ON (m.id, p.id)
                p.id, p.name, p.category, p.unit, p.base_price, p.min_order_qty, p.transport_charges_per_moq,
                p.base_price AS price,
@@ -61,8 +59,8 @@ export async function GET(req) {
         JOIN products p ON p.manufacturer_id = m.id AND p.is_active = true
         LEFT JOIN product_catalog pc ON pc.id = p.catalog_product_id
         WHERE bl.district_id = $1
-        ORDER BY m.id, p.id, p.name`, [districtId]);
-    }
+        ORDER BY m.id, p.id, p.name`, [districtId]) : Promise.resolve({ rows: [] });
+    const [dist, direct] = await Promise.all([distQuery, directQuery]);
 
     return NextResponse.json({
       products: [...dist.rows, ...direct.rows],
