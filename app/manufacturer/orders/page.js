@@ -45,7 +45,7 @@ export default function ManufacturerOrders() {
               </div>
             </div>
             <table className="w-full text-sm">
-              <thead className="bg-[#fbfdfc] dark:bg-[#101a15] text-slate-500 text-xs uppercase"><tr>{['Product','Qty','Unit Price','Subtotal'].map(h=><th key={h} className="text-left p-3">{t(h)}</th>)}</tr></thead>
+              <thead className="bg-[#fbfdfc] dark:bg-[#101a15] text-slate-500 text-xs uppercase"><tr>{['Product','Qty','Unit Price','Transport Charges','Subtotal'].map(h=><th key={h} className="text-left p-3">{t(h)}</th>)}</tr></thead>
               <tbody>
                 {(po.items||[]).map((it,i)=>(<tr key={i} className="border-t border-[#f0f3f1] dark:border-[#24332b]">
                     <td className="p-3">{it.product_name}</td>
@@ -61,6 +61,7 @@ export default function ManufacturerOrders() {
                       )}
                     </td>
                     <td className="p-3">₹{Number(it.unit_price).toFixed(2)}</td>
+                    <td className="p-3">₹{Number(it.transport_charge||0).toFixed(2)}</td>
                     <td className="p-3">₹{Number(it.line_total).toFixed(2)}</td>
                   </tr>))}
               </tbody>

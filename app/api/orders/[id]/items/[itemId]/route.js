@@ -17,7 +17,7 @@ export async function PUT(req, { params }) {
     if (ord.rowCount === 0) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     if (ord.rows[0].seller_id !== orgId) return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
 
-    const item = await client.query('SELECT id,product_id,quantity,unit_price FROM order_items WHERE id=$1 AND order_id=$2', [params.itemId, params.id]);
+    const item = await client.query('SELECT id,product_id,quantity,unit_price,transport_charge FROM order_items WHERE id=$1 AND order_id=$2', [params.itemId, params.id]);
     if (item.rowCount === 0) return NextResponse.json({ error: 'Item not found' }, { status: 404 });
 
     const seller = await client.query('SELECT type FROM organizations WHERE id=$1', [orgId]);
@@ -39,8 +39,10 @@ export async function PUT(req, { params }) {
     }
 
     await client.query('BEGIN');
-    const lineTotal = qty * Number(item.rows[0].unit_price);
-    await client.query('UPDATE order_items SET quantity=$1, line_total=$2, updated_at=now() WHERE id=$3', [qty, lineTotal, params.itemId]);
+    const oldQty = Number(item.rows[0].quantity);
+    const transportCharge = oldQty ? Number(item.rows[0].transport_charge || 0) * qty / oldQty : 0;
+    const lineTotal = qty * Number(item.rows[0].unit_price) + transportCharge;
+    await client.query('UPDATE order_items SET quantity=$1, transport_charge=$2, line_total=$3, updated_at=now() WHERE id=$4', [qty, transportCharge, lineTotal, params.itemId]);
     await client.query('UPDATE orders SET total_amount=(SELECT COALESCE(SUM(line_total),0) FROM order_items WHERE order_id=$1), updated_at=now() WHERE id=$1', [params.id]);
     await client.query('COMMIT');
     return NextResponse.json({ ok: true });

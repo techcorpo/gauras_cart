@@ -11,7 +11,7 @@ export async function GET(req) {
       WHERE o.buyer_user_id=$1 ORDER BY o.created_at DESC`, [u.id]);
     const ids = orders.rows.map(o=>o.id); let byOrder={};
     if (ids.length) {
-      const items = await query(`SELECT oi.id AS order_item_id,oi.order_id,oi.quantity,oi.unit_price,oi.line_total,
+      const items = await query(`SELECT oi.id AS order_item_id,oi.order_id,oi.quantity,oi.unit_price,oi.transport_charge,oi.line_total,
         p.name AS product_name,p.unit, a.status AS alloc_status, a.payment_status AS alloc_payment
         FROM order_items oi JOIN products p ON p.id=oi.product_id
         LEFT JOIN order_item_allocations a ON a.order_item_id=oi.aggregated_into AND a.farmer_order_id=oi.order_id

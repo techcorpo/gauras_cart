@@ -22,7 +22,7 @@ export async function POST(req) {
 
     await client.query('BEGIN');
     const sel = await client.query(`SELECT oi.id,oi.product_id,oi.quantity,oi.unit_price,o.buyer_user_id,o.id AS farmer_order_id,
-      p.manufacturer_id,p.base_price,p.min_order_qty,p.name AS product_name FROM order_items oi JOIN orders o ON o.id=oi.order_id JOIN products p ON p.id=oi.product_id
+      p.manufacturer_id,p.base_price,p.min_order_qty,p.transport_charges_per_moq,p.name AS product_name FROM order_items oi JOIN orders o ON o.id=oi.order_id JOIN products p ON p.id=oi.product_id
       WHERE oi.id = ANY($1) AND o.seller_id=$2 AND oi.aggregated_into IS NULL`, [order_item_ids, orgId]);
     if (sel.rowCount===0) throw new Error('No valid, un-aggregated items selected');
     if (sel.rows.find(r=>r.manufacturer_id!==manufacturer_id)) throw new Error('All items must belong to the chosen manufacturer');
@@ -30,14 +30,16 @@ export async function POST(req) {
       VALUES ($1,$2,$3,$4,'placed','pending',0,$5) RETURNING id,order_number`, [orgId, manufacturer_id, u.id, season||null, notes||null]);
     const poId = po.rows[0].id;
     const byProduct = {};
-    sel.rows.forEach(r=>{ const k=r.product_id; byProduct[k]=byProduct[k]||{product_id:k,base_price:Number(r.base_price),qty:0,rows:[]}; byProduct[k].qty+=Number(r.quantity); byProduct[k].rows.push(r); });
+    sel.rows.forEach(r=>{ const k=r.product_id; byProduct[k]=byProduct[k]||{product_id:k,base_price:Number(r.base_price),min_order_qty:Number(r.min_order_qty)||0,transport_charges_per_moq:Number(r.transport_charges_per_moq)||0,qty:0,rows:[]}; byProduct[k].qty+=Number(r.quantity); byProduct[k].rows.push(r); });
     let total=0;
     for (const k of Object.keys(byProduct)) {
       const g=byProduct[k];
       const minq=Number(g.rows[0].min_order_qty||0);
       if (minq>0 && g.qty<minq) throw new Error(`Manufacturer minimum is ${minq} for ${g.rows[0].product_name} (selected total ${g.qty})`);
-      const li = await client.query(`INSERT INTO order_items (order_id,product_id,quantity,unit_price) VALUES ($1,$2,$3,$4) RETURNING id`, [poId, g.product_id, g.qty, g.base_price]);
-      const poItemId = li.rows[0].id; total += g.base_price*g.qty;
+      const transportCharge = g.qty / Math.max(g.min_order_qty, 1) * g.transport_charges_per_moq;
+      const lineTotal = g.base_price*g.qty + transportCharge;
+      const li = await client.query(`INSERT INTO order_items (order_id,product_id,quantity,unit_price,transport_charge,line_total) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [poId, g.product_id, g.qty, g.base_price, transportCharge, lineTotal]);
+      const poItemId = li.rows[0].id; total += lineTotal;
       for (const fr of g.rows) {
         await client.query(`INSERT INTO order_item_allocations (order_item_id,farmer_id,farmer_order_id,quantity,unit_price,status,payment_status)
           VALUES ($1,$2,$3,$4,$5,'placed','pending')`, [poItemId, fr.buyer_user_id, fr.farmer_order_id, Number(fr.quantity), Number(fr.unit_price)]);

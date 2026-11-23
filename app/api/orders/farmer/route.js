@@ -45,7 +45,7 @@ export async function POST(req) {
       let row;
       if (source === 'manufacturer') {
         row = await client.query(
-          `SELECT p.base_price AS price, p.min_order_qty, p.name
+          `SELECT p.base_price AS price, p.min_order_qty, p.transport_charges_per_moq, p.name
              FROM products p
             WHERE p.id=$1 AND p.is_active=true AND p.manufacturer_id=$2`,
           [it.product_id, seller_id]);
@@ -70,10 +70,13 @@ export async function POST(req) {
           throw new Error(`Minimum quantity is ${minq} for ${row.rows[0].name}`);
       }
       const price = Number(row.rows[0].price);
+      const transportCharge = source === 'manufacturer'
+        ? Number(it.quantity) / Math.max(Number(row.rows[0].min_order_qty) || 0, 1) * Number(row.rows[0].transport_charges_per_moq || 0)
+        : 0;
       await client.query(
-        `INSERT INTO order_items (order_id,product_id,quantity,unit_price) VALUES ($1,$2,$3,$4)`,
-        [orderId, it.product_id, Number(it.quantity), price]);
-      total += price * Number(it.quantity);
+        `INSERT INTO order_items (order_id,product_id,quantity,unit_price,transport_charge,line_total) VALUES ($1,$2,$3,$4,$5,$6)`,
+        [orderId, it.product_id, Number(it.quantity), price, transportCharge, price * Number(it.quantity) + transportCharge]);
+      total += price * Number(it.quantity) + transportCharge;
     }
     await client.query('UPDATE orders SET total_amount=$1 WHERE id=$2', [total, orderId]);
     await client.query('COMMIT');

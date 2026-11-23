@@ -91,6 +91,7 @@ export default function ManufacturerProducts() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Inp label={t('Min Order Qty')} type="number" v={edit.min_order_qty} on={v=>setEdit({...edit,min_order_qty:v})} />
+              <Inp label={t('Transport Charges per MOQ')} type="number" v={edit.transport_charges_per_moq} on={v=>setEdit({...edit,transport_charges_per_moq:v})} />
             </div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!edit.is_active} onChange={e=>setEdit({...edit,is_active:e.target.checked})} /> {t('Active (visible to distributors)')}</label>
           </div>
