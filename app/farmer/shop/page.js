@@ -199,7 +199,7 @@ export default function FarmerShop() {
                             cart.add({ ...p, base_price: p.price ?? p.base_price }, addQty);
                             toast(t('Added to cart'));
                           }} className="min-w-0 flex-1 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs py-2 rounded-xl flex items-center justify-center gap-1.5">
-                            <ShoppingCart className="w-3.5 h-3.5" /> {t('Add to Cart')}
+                            <ShoppingCart className="w-3.5 h-3.5" /> {t('Add')}
                           </button>
                         </div>
                       </div>

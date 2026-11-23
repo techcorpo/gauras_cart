@@ -27,6 +27,12 @@ export default function CartDrawer() {
     (groups[sid] = groups[sid] || { name, source, items: [] }).items.push(it);
   }
   const sellerCount = Object.keys(groups).length;
+  const transportationCharges = cart.items.reduce((total, item) => {
+    if (item.product.source !== 'manufacturer') return total;
+    const moq = Math.max(Number(item.product.min_order_qty) || 0, 1);
+    const perMoq = Number(item.product.transport_charges_per_moq) || 0;
+    return total + Number(item.quantity) / moq * perMoq;
+  }, 0);
 
   async function checkout() {
     if (cart.items.length === 0) return;
@@ -80,25 +86,26 @@ export default function CartDrawer() {
                 </div>
                 {g.items.map((it) => {
                   const [c1, c2] = productGradient(it.product.name);
+                  const minQty = Math.max(Number(it.product.min_order_qty) || 0, 1);
                   return (
-                    <div key={it.product.id} className="bg-slate-50 dark:bg-[#101a15] p-3 rounded-xl border border-slate-200 dark:border-[#24332b] flex gap-3">
+                    <div key={it.product.id} className="relative bg-slate-50 dark:bg-[#101a15] p-3 rounded-xl border border-slate-200 dark:border-[#24332b] flex gap-3">
+                      <button type="button" aria-label={t('Remove')} title={t('Remove')} onClick={() => cart.remove(it.product.id)}
+                        className="absolute top-2 right-2 z-10 grid h-6 w-6 place-items-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-[#2c4034] dark:bg-[#15201b] dark:text-slate-300 dark:hover:bg-rose-950/40">
+                        <X className="h-3.5 w-3.5" />
+                      </button>
                       <div className="w-14 h-14 rounded-lg grid place-items-center text-2xl shrink-0" style={{ background:`linear-gradient(135deg,${c1},${c2})` }}>
                         {productEmoji(it.product.category)}
                       </div>
-                      <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0 pr-6">
                         <h4 className="font-bold text-xs line-clamp-2">{it.product.name}</h4>
                         <p className="text-[10px] text-slate-400">{it.product.unit} · {it.product.manufacturer_name || ''}</p>
                         <div className="flex justify-between items-center pt-1.5">
                           <span className="font-black text-sm">₹{Number(it.product.price ?? it.product.base_price).toFixed(2)}</span>
-                          <div className="flex flex-col items-end gap-1">
-                            <button onClick={() => cart.remove(it.product.id)} className="text-[10px] font-semibold text-rose-600 hover:text-rose-700 underline underline-offset-2">
-                              {t('Remove')}
-                            </button>
-                            <div className="flex items-center gap-1 bg-white dark:bg-[#15201b] rounded-md border border-slate-200 dark:border-[#2c4034]">
-                              <button onClick={() => cart.setQty(it.product.id, it.quantity - 1)} className="px-2 py-1 text-slate-500"><Minus className="w-3 h-3" /></button>
-                              <span className="font-bold text-xs px-1">{it.quantity}</span>
-                              <button onClick={() => cart.setQty(it.product.id, it.quantity + 1)} className="px-2 py-1 text-slate-500"><Plus className="w-3 h-3" /></button>
-                            </div>
+                          <div className="flex items-center gap-1 bg-white dark:bg-[#15201b] rounded-md border border-slate-200 dark:border-[#2c4034]">
+                            <button disabled={it.quantity <= minQty} onClick={() => cart.setQty(it.product.id, Math.max(minQty, it.quantity - 1))}
+                              className="px-2 py-1 text-slate-500 disabled:opacity-35 disabled:cursor-not-allowed"><Minus className="w-3 h-3" /></button>
+                            <span className="font-bold text-xs px-1">{it.quantity}</span>
+                            <button onClick={() => cart.setQty(it.product.id, it.quantity + 1)} className="px-2 py-1 text-slate-500"><Plus className="w-3 h-3" /></button>
                           </div>
                         </div>
                       </div>
@@ -115,9 +122,9 @@ export default function CartDrawer() {
           <div className="p-4 border-t border-slate-200 dark:border-[#24332b] space-y-3">
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between"><span className="text-slate-500">Subtotal ({cart.count} items)</span><span className="font-bold">₹{cart.subtotal.toFixed(2)}</span></div>
-              <div className="flex justify-between"><span className="text-slate-500">Delivery</span><span className="font-bold text-brand">Included</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Transportation Charges</span><span className="font-bold">₹{transportationCharges.toFixed(2)}</span></div>
               {sellerCount > 1 && <p className="text-[11px] text-amber-600 dark:text-amber-400">Items from {sellerCount} sellers → {sellerCount} separate orders.</p>}
-              <div className="border-t border-slate-200 dark:border-[#24332b] pt-2 flex justify-between text-sm font-black"><span>Total</span><span>₹{cart.subtotal.toFixed(2)}</span></div>
+              <div className="border-t border-slate-200 dark:border-[#24332b] pt-2 flex justify-between text-sm font-black"><span>Total</span><span>₹{(cart.subtotal + transportationCharges).toFixed(2)}</span></div>
             </div>
             <div>
               <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Season (optional)</label>
