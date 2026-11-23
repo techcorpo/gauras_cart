@@ -25,7 +25,7 @@ export async function GET(req) {
     // Distributor products in the selected district.
     const dist = await query(`
       SELECT DISTINCT ON (dist.id, p.id)
-             p.id, p.name, p.category, p.unit, p.base_price, p.min_order_qty,
+             p.id, p.name, p.category, p.unit, p.base_price, p.min_order_qty, p.transport_charges_per_moq,
              COALESCE(dp.price, p.base_price) AS price,
              m.id AS manufacturer_id, m.name AS manufacturer_name,
              pc.canonical_name AS catalog_name,
@@ -49,7 +49,7 @@ export async function GET(req) {
       // (via manufacturer_blocks). Seller = manufacturer org.
       direct = await query(`
         SELECT DISTINCT ON (m.id, p.id)
-               p.id, p.name, p.category, p.unit, p.base_price, p.min_order_qty,
+               p.id, p.name, p.category, p.unit, p.base_price, p.min_order_qty, p.transport_charges_per_moq,
                p.base_price AS price,
                m.id AS manufacturer_id, m.name AS manufacturer_name,
                pc.canonical_name AS catalog_name,

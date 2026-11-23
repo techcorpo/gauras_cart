@@ -21,6 +21,7 @@ export default function FarmerShop() {
   const [districts, setDistricts] = useState([]);
   const [districtId, setDistrictId] = useState('');
   const [allowDirect, setAllowDirect] = useState(false);
+  const [quantities, setQuantities] = useState({});
 
   // Load districts + the farmer's own district as default.
   useEffect(() => {
@@ -151,6 +152,10 @@ export default function FarmerShop() {
               {list.map(p => {
                 const [c1, c2] = productGradient(p.name);
                 const direct = p.source === 'manufacturer';
+                const minQty = Math.max(Number(p.min_order_qty) || 0, 1);
+                const quantityKey = `${p.source}_${p.seller_id}_${p.id}`;
+                const quantity = quantities[quantityKey] ?? minQty;
+                const transportCost = direct ? Number(p.transport_charges_per_moq) || 0 : 0;
                 return (
                   <div key={p.source + '_' + p.seller_id + '_' + p.id} className={`card overflow-hidden flex flex-col group border-t-4 ${direct ? 'border-t-blue-500' : 'border-t-emerald-500'}`}>
                     <div className="relative h-40 grid place-items-center text-6xl" style={{ background:`linear-gradient(135deg,${c1},${c2})` }}>
@@ -167,7 +172,10 @@ export default function FarmerShop() {
                           <span className="capitalize">{p.category || '-'}</span>
                         </div>
                         <h3 className="font-bold text-sm line-clamp-2 min-h-[40px] leading-tight">{p.name}</h3>
-                        {Number(p.min_order_qty) > 1 && <p className="text-[10px] text-amber-600 font-semibold">{t('Min order')}: {Number(p.min_order_qty)} {p.unit}</p>}
+                        {(Number(p.min_order_qty) > 1 || transportCost > 0) && <p className="text-[10px] text-amber-600 font-semibold">
+                          {Number(p.min_order_qty) > 1 && <>{t('Min order')}: {Number(p.min_order_qty)} {p.unit}</>}
+                          {transportCost > 0 && <>{Number(p.min_order_qty) > 1 ? ' / ' : ''}{t('Trans. Cost')}: ₹{transportCost.toFixed(2)} {t('per MOQ')}</>}
+                        </p>}
                         <p className="text-[11px] text-slate-500 flex items-center gap-1">
                           {direct ? <Factory className="w-3 h-3 text-blue-500" /> : <Truck className="w-3 h-3 text-brand" />} {p.seller_name}
                         </p>
@@ -175,13 +183,25 @@ export default function FarmerShop() {
                       <div className="space-y-2 pt-3 border-t border-slate-100 dark:border-[#24332b]">
                         <div className="flex items-baseline justify-between">
                           <span className="text-2xl font-black">₹{Number(p.price ?? p.base_price).toFixed(2)}</span>
-                          <span className="text-[10px] text-brand font-bold bg-brand-light dark:bg-[#1c2a22] px-2 py-0.5 rounded">{t('Free Delivery')}</span>
                         </div>
                         <p className="text-[10px] text-slate-400">{t('By')} <span className="font-bold text-slate-600 dark:text-slate-300">{p.manufacturer_name}</span></p>
-                        <button onClick={()=>{cart.add({ ...p, base_price: p.price ?? p.base_price }, Number(p.min_order_qty) || 1); toast(t('Added to cart'));}}
-                          className="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs py-2 rounded-xl flex items-center justify-center gap-1.5">
-                          <ShoppingCart className="w-3.5 h-3.5" /> {t('Add to Cart')}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button type="button" aria-label={t('Decrease quantity')} onClick={()=>setQuantities(v=>({...v,[quantityKey]:Math.max(minQty,Number(quantity)-1)}))}
+                            className="btn btn-secondary h-9 w-9 shrink-0 px-0">−</button>
+                          <input type="number" min={minQty} step="any" aria-label={t('Quantity')} value={quantity}
+                            onChange={e=>setQuantities(v=>({...v,[quantityKey]:e.target.value}))}
+                            className="input h-9 min-w-0 flex-1 px-2 text-center" />
+                          <button type="button" aria-label={t('Increase quantity')} onClick={()=>setQuantities(v=>({...v,[quantityKey]:Number(quantity||minQty)+1}))}
+                            className="btn btn-secondary h-9 w-9 shrink-0 px-0">+</button>
+                          <button onClick={()=>{
+                            const addQty = Number(quantity);
+                            if (!Number.isFinite(addQty) || addQty < minQty) { toast(`${t('Minimum order quantity is')} ${minQty} ${p.unit}`); return; }
+                            cart.add({ ...p, base_price: p.price ?? p.base_price }, addQty);
+                            toast(t('Added to cart'));
+                          }} className="min-w-0 flex-1 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs py-2 rounded-xl flex items-center justify-center gap-1.5">
+                            <ShoppingCart className="w-3.5 h-3.5" /> {t('Add to Cart')}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
