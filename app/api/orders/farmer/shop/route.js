@@ -53,12 +53,11 @@ export async function GET(req) {
                pc.canonical_name AS catalog_name,
                m.id AS seller_id, m.name AS seller_name,
                'manufacturer' AS source
-        FROM manufacturer_blocks mb
-        JOIN blocks bl ON bl.id = mb.block_id
-        JOIN organizations m ON m.id = mb.manufacturer_id AND m.type='manufacturer'
+        FROM manufacturer_districts md
+        JOIN organizations m ON m.id = md.manufacturer_id AND m.type='manufacturer'
         JOIN products p ON p.manufacturer_id = m.id AND p.is_active = true
         LEFT JOIN product_catalog pc ON pc.id = p.catalog_product_id
-        WHERE bl.district_id = $1
+        WHERE md.district_id = $1
         ORDER BY m.id, p.id, p.name`, [districtId]) : Promise.resolve({ rows: [] });
     const [dist, direct] = await Promise.all([distQuery, directQuery]);
 

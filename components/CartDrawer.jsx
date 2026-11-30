@@ -13,8 +13,8 @@ export default function CartDrawer() {
   const toast = useToast();
   const { t } = useUI();
   const router = useRouter();
-  const [season, setSeason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [includeTransportation, setIncludeTransportation] = useState(true);
 
   if (!cart.open) return null;
 
@@ -49,7 +49,7 @@ export default function CartDrawer() {
       let placed = 0;
       for (const [seller_id, g] of Object.entries(groups)) {
         const items = g.items.map((x) => ({ product_id: x.product.id, quantity: x.quantity }));
-        await Orders.placeFarmerOrder({ seller_id, source: g.source, season: season || null, items });
+        await Orders.placeFarmerOrder({ seller_id, source: g.source, season: null, include_transportation: includeTransportation, items });
         placed++;
       }
       toast(placed > 1 ? `${placed} orders placed (one per seller)` : 'Order placed');
@@ -122,16 +122,15 @@ export default function CartDrawer() {
           <div className="p-4 border-t border-slate-200 dark:border-[#24332b] space-y-3">
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between"><span className="text-slate-500">Subtotal ({cart.count} items)</span><span className="font-bold">₹{cart.subtotal.toFixed(2)}</span></div>
-              <div className="flex justify-between"><span className="text-slate-500">Transportation Charges</span><span className="font-bold">₹{transportationCharges.toFixed(2)}</span></div>
+              <div className="flex items-center justify-between gap-3">
+                <label className="flex cursor-pointer items-center gap-2 text-slate-500">
+                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-amber-500" checked={includeTransportation} onChange={e => setIncludeTransportation(e.target.checked)} />
+                  Transportation Charges
+                </label>
+                <span className="font-bold">&#8377;{(includeTransportation ? transportationCharges : 0).toFixed(2)}</span>
+              </div>
               {sellerCount > 1 && <p className="text-[11px] text-amber-600 dark:text-amber-400">Items from {sellerCount} sellers → {sellerCount} separate orders.</p>}
-              <div className="border-t border-slate-200 dark:border-[#24332b] pt-2 flex justify-between text-sm font-black"><span>Total</span><span>₹{(cart.subtotal + transportationCharges).toFixed(2)}</span></div>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Season (optional)</label>
-              <select value={season} onChange={(e)=>setSeason(e.target.value)} className="input h-10">
-                <option value="">— Optional —</option>
-                {['kharif','rabi','zaid','annual'].map(s => <option key={s} value={s} className="capitalize">{s}</option>)}
-              </select>
+              <div className="border-t border-slate-200 dark:border-[#24332b] pt-2 flex justify-between text-sm font-black"><span>Total</span><span>₹{(cart.subtotal + (includeTransportation ? transportationCharges : 0)).toFixed(2)}</span></div>
             </div>
             <button onClick={() => { cart.setOpen(false); router.push('/farmer/shop'); }} className="w-full btn btn-secondary py-3 flex items-center justify-center gap-2">
               <ArrowLeft className="w-4 h-4" /> {t('Continue Shopping')}

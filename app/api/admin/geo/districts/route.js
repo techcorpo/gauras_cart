@@ -57,12 +57,13 @@ export async function DELETE(req) {
     const refs = await query(
       `SELECT
         (SELECT COUNT(*) FROM blocks WHERE district_id=$1) AS block_count,
-        (SELECT COUNT(*) FROM organizations WHERE district_id=$1) AS org_count`,
+        (SELECT COUNT(*) FROM organizations WHERE district_id=$1) AS org_count,
+        (SELECT COUNT(*) FROM manufacturer_districts WHERE district_id=$1) AS manufacturer_count`,
       [id]
     );
-    const { block_count, org_count } = refs.rows[0];
-    if (block_count > 0 || org_count > 0) {
-      throw { status: 409, error: `Cannot delete: referenced by ${block_count} blocks and ${org_count} organizations` };
+    const { block_count, org_count, manufacturer_count } = refs.rows[0];
+    if (block_count > 0 || org_count > 0 || manufacturer_count > 0) {
+      throw { status: 409, error: `Cannot delete: referenced by ${block_count} blocks and ${org_count} organizations, ${manufacturer_count} manufacturer territories` };
     }
     await query('DELETE FROM districts WHERE id=$1', [id]);
     return NextResponse.json({ ok: true });

@@ -70,7 +70,7 @@ export async function POST(req) {
           throw new Error(`Minimum quantity is ${minq} for ${row.rows[0].name}`);
       }
       const price = Number(row.rows[0].price);
-      const transportCharge = source === 'manufacturer'
+      const transportCharge = source === 'manufacturer' && body.include_transportation !== false
         ? Number(it.quantity) / Math.max(Number(row.rows[0].min_order_qty) || 0, 1) * Number(row.rows[0].transport_charges_per_moq || 0)
         : 0;
       await client.query(

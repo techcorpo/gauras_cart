@@ -9,15 +9,15 @@ export async function GET(req) {
     const orgId = await getOrgId(u.id);
     if (!orgId) return NextResponse.json({ error: 'No organization' }, { status: 400 });
     const year = parseInt(new URL(req.url).searchParams.get('year'),10) || new Date().getFullYear();
-    const [cap, blk, org] = await Promise.all([
+    const [cap, districts, org] = await Promise.all([
       query(`SELECT season, tonnes FROM manufacturer_capacity WHERE manufacturer_id=$1 AND cycle_year=$2`, [orgId, year]),
-      query(`SELECT block_id FROM manufacturer_blocks WHERE manufacturer_id=$1`, [orgId]),
+      query(`SELECT district_id FROM manufacturer_districts WHERE manufacturer_id=$1`, [orgId]),
       query(`SELECT society_code, is_exclusive FROM organizations WHERE id=$1`, [orgId]),
     ]);
     const capacity = {}; SEASONS.forEach(s=>capacity[s]=0); cap.rows.forEach(r=>capacity[r.season]=Number(r.tonnes));
     const society = org.rows[0] || { society_code: null, is_exclusive: false };
     return NextResponse.json({
-      year, capacity, blockIds: blk.rows.map(r=>r.block_id),
+      year, capacity, districtIds: districts.rows.map(r=>r.district_id),
       society_code: society.society_code || '',
       is_exclusive: !!society.is_exclusive,
     });
