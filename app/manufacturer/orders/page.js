@@ -22,11 +22,13 @@ export default function ManufacturerOrders() {
   const [ship, setShip] = useState(null);
   const [confirming, setConfirming] = useState({});
   const confirmingOrders = useRef(new Set());
+  const [delivering, setDelivering] = useState({});
+  const deliveringOrders = useRef(new Set());
   const [reverting, setReverting] = useState({});
   const revertingOrders = useRef(new Set());
   async function load(){ try{ setPos((await Orders.manufacturerIncoming()).pos); }catch(e){toast(e.message);} }
-  useEffect(()=>{ load(); },[]);
-  async function setStatus(id,st){ if(st==='cancelled'&&!confirm(t('Cancel this PO?')))return; if(st==='confirmed'){ if(confirmingOrders.current.has(id)) return; confirmingOrders.current.add(id); setConfirming(prev=>({...prev,[id]:true})); } try{ await Orders.setStatus(id,st); toast(t('Marked')+' '+t(st)); await load(); }catch(e){toast(e.message);} finally { if(st==='confirmed'){ confirmingOrders.current.delete(id); setConfirming(prev=>{const next={...prev}; delete next[id]; return next;}); } } }
+  useEffect(()=>{ load(); const timer=setInterval(load, 10000); return ()=>clearInterval(timer); },[]);
+  async function setStatus(id,st){ if(st==='cancelled'&&!confirm(t('Cancel this PO?')))return; if(st==='confirmed'){ if(confirmingOrders.current.has(id)) return; confirmingOrders.current.add(id); setConfirming(prev=>({...prev,[id]:true})); } if(st==='delivered'){ if(deliveringOrders.current.has(id)) return; deliveringOrders.current.add(id); setDelivering(prev=>({...prev,[id]:true})); } try{ await Orders.setStatus(id,st); toast(t('Marked')+' '+t(st)); await load(); }catch(e){toast(e.message);} finally { if(st==='confirmed'){ confirmingOrders.current.delete(id); setConfirming(prev=>{const next={...prev}; delete next[id]; return next;}); } if(st==='delivered'){ deliveringOrders.current.delete(id); setDelivering(prev=>{const next={...prev}; delete next[id]; return next;}); } } }
   async function revertStatus(po){
     const previous = PREVIOUS[po.status];
     if (!previous || revertingOrders.current.has(po.id)) return;
@@ -63,7 +65,8 @@ export default function ManufacturerOrders() {
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-1.5"><span className="text-xs font-semibold text-slate-500">{t('Status')}:</span><span className={`pill ${pill(po.status)}`}>{t(po.status)}</span></div>
-                <div className="flex items-center gap-1.5"><span className="text-xs font-semibold text-slate-500">{t('Payment')}:</span><span className={`pill ${po.payment_status==='paid'?'bg-[#e5f5eb] text-brand':'bg-[#fff4dc] text-[#9a6a12]'}`}>{t(po.payment_status)}</span></div>
+                <div className="flex items-center gap-1.5"><span className="text-xs font-semibold text-slate-500">{t('Payment')}:</span><span className={`pill ${po.payment_status==='paid'||po.demo_payment_result==='success'?'bg-[#e5f5eb] text-brand':'bg-[#fff4dc] text-[#9a6a12]'}`}>{t(po.demo_payment_result==='success' ? 'Payment Made' : po.payment_status)}</span></div>
+                {po.buyer_kind === 'distributor' && po.farmer_order_count > 0 && <div className="text-xs text-slate-500">{t('Farmer payments')}: {po.farmer_payments_made}/{po.farmer_order_count}</div>}
               </div>
             </div>
             <table className="w-full text-sm">
@@ -91,11 +94,11 @@ export default function ManufacturerOrders() {
             <div className="flex items-center justify-between p-4 bg-[#fbfdfc] dark:bg-[#101a15] flex-wrap gap-2">
               <span className="font-extrabold text-brand">{t('Total:')} ₹{Number(po.total_amount).toFixed(2)}</span>
               <div className="flex gap-2 flex-wrap">
-                {po.payment_status!=='paid' && <button className="btn btn-secondary h-9 px-3 text-xs" onClick={()=>setPay(po.id)}>{t('Mark Paid')}</button>}
-                {PREVIOUS[po.status] && <button type="button" disabled={!!reverting[po.id]} onClick={()=>revertStatus(po)} title={t('Return to previous status')} aria-label={t('Return to previous status')} className="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"><ArrowLeft className="h-4 w-4" strokeWidth={1.5} /></button>}
+                {po.payment_status!=='paid' && po.demo_payment_result!=='success' && <button className="btn btn-secondary h-9 px-3 text-xs" onClick={()=>setPay(po.id)}>{t('Mark Paid')}</button>}
+                {PREVIOUS[po.status] && <button type="button" disabled={!!reverting[po.id] || !!delivering[po.id]} onClick={()=>revertStatus(po)} title={t('Return to previous status')} aria-label={t('Return to previous status')} className="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"><ArrowLeft className="h-4 w-4" strokeWidth={1.5} /></button>}
                 {(NEXT[po.status]||[]).map(st=>{
                   if(st==='shipped') return <button key={st} disabled={!!reverting[po.id]} className="h-9 px-3 text-xs rounded-lg font-bold btn btn-primary disabled:opacity-50" onClick={()=>setShip(po.id)}>{t('Ship')}</button>;
-                  return <button key={st} disabled={!!reverting[po.id] || !!confirming[po.id]} className={`h-9 px-3 text-xs rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed ${st==='cancelled'?'btn-secondary text-rose-600':'btn btn-secondary'}`} onClick={()=>setStatus(po.id,st)}>{t(st === 'confirmed' ? (confirming[po.id] ? 'Confirming...' : 'Confirm Order') : st[0].toUpperCase()+st.slice(1))}</button>;
+                  return <button key={st} disabled={!!reverting[po.id] || !!confirming[po.id] || !!delivering[po.id]} className={`h-9 px-3 text-xs rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed ${st==='cancelled'?'btn-secondary text-rose-600':'btn btn-secondary'}`} onClick={()=>setStatus(po.id,st)}>{t(st === 'confirmed' ? (confirming[po.id] ? 'Confirming...' : 'Confirm Order') : st === 'delivered' && delivering[po.id] ? 'Marking delivered...' : st[0].toUpperCase()+st.slice(1))}</button>;
                 })}
               </div>
             </div>

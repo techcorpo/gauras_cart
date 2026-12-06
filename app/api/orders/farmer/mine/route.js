@@ -8,7 +8,7 @@ export async function GET(req) {
       s.name AS distributor_name,
       r.received_at,
       (SELECT COALESCE(json_agg(row_to_json(shipments)), '[]'::json) FROM (
-        SELECT DISTINCT c.id, c.consignment_no, c.driver_name, c.vehicle_no, c.demo_vehicle_type
+        SELECT DISTINCT c.id, c.consignment_no, c.driver_name, c.vehicle_no, c.notes, c.demo_vehicle_type
         FROM consignments c
         WHERE c.id=o.consignment_id OR c.id IN (
           SELECT po.consignment_id FROM order_items fi

@@ -146,6 +146,14 @@ function FarmerDashboardContent() {
                   <div className="pt-2">
                     <OrderPipeline status={(o.items?.[0]?.alloc_status) || o.status} />
                   </div>
+                  {(o.shipments || []).map(s => <div key={s.id} className="rounded-lg border border-slate-200 dark:border-slate-700 p-3 text-xs space-y-1">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span className="font-bold">{t('Bilty')} #{s.consignment_no}</span>
+                      {s.driver_name && <span><span className="text-slate-500">{t('Driver Name')}:</span> {s.driver_name}</span>}
+                      {s.vehicle_no && <span><span className="text-slate-500">{t('Vehicle No')}:</span> {s.vehicle_no}</span>}
+                    </div>
+                    {s.notes && <p className="whitespace-pre-wrap break-words"><span className="text-slate-500">{t('Notes')}:</span> {s.notes}</p>}
+                  </div>)}
                   <div className="flex items-center gap-3 flex-wrap">
                     {(o.shipments || []).filter(s => s.demo_vehicle_type).map(s => <button key={s.id} type="button" onClick={() => setTrackingShipment(s)} className="text-xs font-semibold text-amber-700 dark:text-amber-400 underline underline-offset-2">{t('View vehicle tracking')} · {s.vehicle_no}</button>)}
                     {o.received_at ? <span className="text-xs font-bold text-emerald-700">{t('Receipt confirmed')}</span> : (o.items?.length > 0 && o.items.every(it => (it.alloc_status || o.status) === 'delivered')) && <button type="button" disabled={!!receiving} onClick={() => confirmReceipt(o.id)} className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{t(receiving === o.id ? 'Confirming...' : 'Confirm receipt')}</button>}

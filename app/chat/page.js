@@ -28,10 +28,10 @@ export default function ChatInboxPage() {
         {threads.map((th) => (
           <button key={th.thread_id}
             onClick={() => openChat({ otherUserId: th.other_user_id, otherUserName: th.other_name })}
-            className="w-full text-left bg-white border rounded-lg p-3 hover:bg-slate-50 flex items-center justify-between">
+            className="w-full text-left bg-white text-slate-900 border border-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700 rounded-lg p-3 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-between">
             <div>
               <div className="font-semibold">{th.other_name} <span className="text-xs text-slate-500">({th.other_role})</span></div>
-              <div className="text-sm text-slate-600 truncate max-w-[380px]">{th.last_body || t('No messages yet')}</div>
+              <div className="text-sm text-slate-600 dark:text-slate-300 truncate max-w-[380px]">{th.last_body || t('No messages yet')}</div>
             </div>
             <div className="text-right">
               {th.last_message_at && <div className="text-xs text-slate-400">{new Date(th.last_message_at).toLocaleString()}</div>}

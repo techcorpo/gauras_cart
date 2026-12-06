@@ -11,6 +11,10 @@ export async function GET(req) {
     const orgId = await getOrgId(u.id);
     const pos = await query(`
       SELECT o.id,o.order_number,o.status,o.payment_status,o.season,o.total_amount,o.created_at,
+             (SELECT d.result FROM demo_payment_sessions d WHERE d.order_id=o.id AND d.result IS NOT NULL ORDER BY d.completed_at DESC LIMIT 1) AS demo_payment_result,
+             (SELECT COUNT(DISTINCT a.farmer_order_id)::int FROM order_item_allocations a JOIN order_items oi ON oi.id=a.order_item_id WHERE oi.order_id=o.id) AS farmer_order_count,
+             (SELECT COUNT(DISTINCT a.farmer_order_id)::int FROM order_item_allocations a JOIN order_items oi ON oi.id=a.order_item_id
+               WHERE oi.order_id=o.id AND (SELECT d.result FROM demo_payment_sessions d WHERE d.order_id=a.farmer_order_id AND d.result IS NOT NULL ORDER BY d.completed_at DESC LIMIT 1)='success') AS farmer_payments_made,
              (SELECT COUNT(DISTINCT r.order_id)::int FROM farmer_order_receipts r WHERE r.order_id=o.id OR r.order_id IN (
                 SELECT a.farmer_order_id FROM order_item_allocations a JOIN order_items oi ON oi.id=a.order_item_id WHERE oi.order_id=o.id
              )) AS receipts_confirmed,

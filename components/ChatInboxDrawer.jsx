@@ -22,12 +22,12 @@ export default function ChatInboxDrawer({ onSelect, onClose }) {
   return (
     <div className="fixed inset-0 z-[100] flex">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative ml-auto h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+      <div className="relative ml-auto h-full w-full max-w-md bg-white dark:bg-slate-900 shadow-2xl flex flex-col">
         <div className="flex items-center justify-between px-4 py-3 border-b bg-slate-800 text-white">
           <div className="flex items-center gap-2 font-bold"><MessageCircle size={18} /> {t('Messages')}</div>
           <button onClick={onClose} className="p-1 hover:bg-slate-700 rounded" aria-label="Close"><X size={20} /></button>
         </div>
-        <div className="flex-1 overflow-y-auto p-3 bg-slate-50">
+        <div className="flex-1 overflow-y-auto p-3 bg-slate-50 dark:bg-slate-950">
           {loading && <div className="text-slate-500 text-center mt-6">{t('Loading…') || 'Loading…'}</div>}
           {!loading && threads.length === 0 && (
             <div className="text-center text-slate-400 mt-10">
@@ -40,14 +40,14 @@ export default function ChatInboxDrawer({ onSelect, onClose }) {
               <button
                 key={th.thread_id}
                 onClick={() => onSelect({ otherUserId: th.other_user_id, otherUserName: th.other_name })}
-                className="w-full text-left bg-white border rounded-lg p-3 hover:bg-amber-50 flex items-center justify-between transition"
+                className="w-full text-left bg-white text-slate-900 border border-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700 rounded-lg p-3 hover:bg-amber-50 dark:hover:bg-slate-700 flex items-center justify-between transition"
               >
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold truncate">
                     {th.other_name}
                     <span className="text-xs text-slate-400 font-normal ml-2">({th.other_role})</span>
                   </div>
-                  <div className="text-sm text-slate-600 truncate">{th.last_body || t('No messages yet')}</div>
+                  <div className="text-sm text-slate-600 dark:text-slate-300 truncate">{th.last_body || t('No messages yet')}</div>
                 </div>
                 <div className="text-right ml-3 shrink-0">
                   {th.last_message_at && (

@@ -68,7 +68,7 @@ export default function ChatDrawer({ otherUserId, otherUserName, orderId, orderL
   return (
     <div className="fixed inset-0 z-[100] flex">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative ml-auto h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+      <div className="relative ml-auto h-full w-full max-w-md bg-white dark:bg-slate-900 shadow-2xl flex flex-col">
         <div className="flex items-center justify-between px-4 py-3 border-b bg-slate-800 text-white">
           <div>
             <div className="font-bold">{otherUserName || t('Chat')}</div>
@@ -76,22 +76,22 @@ export default function ChatDrawer({ otherUserId, otherUserName, orderId, orderL
           </div>
           <button onClick={onClose} className="p-1 hover:bg-slate-700 rounded"><X size={20} /></button>
         </div>
-        <div className="flex-1 overflow-y-auto p-4 space-y-2 bg-slate-50">
+        <div className="flex-1 overflow-y-auto p-4 space-y-2 bg-slate-50 dark:bg-slate-950">
           {messages.length === 0 && <div className="text-center text-slate-400 mt-8">{t('No messages yet')}</div>}
           {messages.map((m) => {
             const mine = m.sender_id === meId;
             return (
               <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm ${mine ? 'bg-amber-500 text-white rounded-br-sm' : 'bg-white border rounded-bl-sm'}`}>
+                <div className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm ${mine ? 'bg-amber-500 text-slate-950 rounded-br-sm' : 'bg-white text-slate-900 border border-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700 rounded-bl-sm'}`}>
                   <div className="whitespace-pre-wrap break-words">{m.body}</div>
-                  <div className={`text-[10px] mt-1 ${mine ? 'text-amber-100' : 'text-slate-400'}`}>{new Date(m.created_at).toLocaleString()}</div>
+                  <div className={`text-[10px] mt-1 ${mine ? 'text-amber-950' : 'text-slate-500 dark:text-slate-400'}`}>{new Date(m.created_at).toLocaleString()}</div>
                 </div>
               </div>
             );
           })}
           <div ref={endRef} />
         </div>
-        <div className="p-3 border-t bg-white flex gap-2">
+        <div className="p-3 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex gap-2">
           <textarea
             className="input flex-1 resize-none h-12 text-sm"
             placeholder={t('Type a message')}

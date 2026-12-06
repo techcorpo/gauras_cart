@@ -60,8 +60,8 @@ export default function ConsignmentModal({ orders, selectedId, onClose, onSubmit
             <div className="label">{t('Demo vehicle')}</div>
             <select className="input" value={vehicleType} onChange={e => {
               const type = e.target.value; setVehicleType(type);
-              if (type === 'mini_truck') { setDriver('Demo Driver A'); setVehicle('MP-DEMO-101'); }
-              if (type === 'tempo') { setDriver('Demo Driver B'); setVehicle('MP-DEMO-202'); }
+              if (type === 'mini_truck') { setDriver(prev => !prev || prev === 'Demo Driver B' ? 'Demo Driver A' : prev); setVehicle(prev => !prev || prev === 'MP-DEMO-202' ? 'MP-DEMO-101' : prev); }
+              if (type === 'tempo') { setDriver(prev => !prev || prev === 'Demo Driver A' ? 'Demo Driver B' : prev); setVehicle(prev => !prev || prev === 'MP-DEMO-101' ? 'MP-DEMO-202' : prev); }
             }}>
               <option value="">{t('No demo vehicle')}</option>
               <option value="mini_truck">{t('Mini truck')} — MP-DEMO-101</option>

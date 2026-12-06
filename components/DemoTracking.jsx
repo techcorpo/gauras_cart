@@ -48,7 +48,7 @@ export default function DemoTracking({ onClose, shipment }) {
   return <div role="dialog" aria-modal="true" aria-labelledby="demo-tracking-title" className="fixed inset-0 z-[1500] grid place-items-center bg-black/60 p-4" onClick={onClose}>
     <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white text-slate-900 shadow-xl dark:bg-[#15201b] dark:text-white" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between bg-slate-900 p-4 text-white"><div><p className="text-xs font-bold uppercase tracking-wide text-amber-300">{t('Demo tracking')}</p><h2 id="demo-tracking-title" className="font-bold">{t('Sample vehicle journey')}</h2></div><button type="button" onClick={onClose} aria-label={t('Close')}><X className="w-5 h-5" /></button></div>
-      <div className="p-4 space-y-3"><p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-950">{t('Illustrative route from Bhopal to Mandideep. The vehicle movement is simulated and is not live tracking or the order’s actual delivery route.')}</p>
+      <div className="p-4 space-y-3">
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm"><span>{t('Vehicle')}: <strong>{t(shipment.demo_vehicle_type === 'tempo' ? 'Tempo' : 'Mini truck')} · {shipment.vehicle_no}</strong></span><span>{t('Driver Name')}: <strong>{shipment.driver_name}</strong></span><span>{t('Consignment')}: <strong>{shipment.consignment_no}</strong></span></div>
         <div ref={container} aria-label={t('Sample map from Bhopal to Mandideep')} className="h-72 sm:h-96 w-full rounded-xl bg-slate-100 relative z-0" />
         {mapError && <p role="status" className="text-sm text-rose-600">{t('Map tiles could not be loaded. Check your internet connection.')}</p>}
