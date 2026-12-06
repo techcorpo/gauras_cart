@@ -74,8 +74,8 @@ export async function POST(req) {
         ? Number(it.quantity) / Math.max(Number(row.rows[0].min_order_qty) || 0, 1) * Number(row.rows[0].transport_charges_per_moq || 0)
         : 0;
       await client.query(
-        `INSERT INTO order_items (order_id,product_id,quantity,unit_price,transport_charge,line_total) VALUES ($1,$2,$3,$4,$5,$6)`,
-        [orderId, it.product_id, Number(it.quantity), price, transportCharge, price * Number(it.quantity) + transportCharge]);
+        `INSERT INTO order_items (order_id,product_id,quantity,unit_price,transport_charge) VALUES ($1,$2,$3,$4,$5)`,
+        [orderId, it.product_id, Number(it.quantity), price, transportCharge]);
       total += price * Number(it.quantity) + transportCharge;
     }
     await client.query('UPDATE orders SET total_amount=$1 WHERE id=$2', [total, orderId]);

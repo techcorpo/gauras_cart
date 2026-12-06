@@ -38,7 +38,7 @@ export async function POST(req) {
       if (minq>0 && g.qty<minq) throw new Error(`Manufacturer minimum is ${minq} for ${g.rows[0].product_name} (selected total ${g.qty})`);
       const transportCharge = g.qty / Math.max(g.min_order_qty, 1) * g.transport_charges_per_moq;
       const lineTotal = g.base_price*g.qty + transportCharge;
-      const li = await client.query(`INSERT INTO order_items (order_id,product_id,quantity,unit_price,transport_charge,line_total) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [poId, g.product_id, g.qty, g.base_price, transportCharge, lineTotal]);
+      const li = await client.query(`INSERT INTO order_items (order_id,product_id,quantity,unit_price,transport_charge) VALUES ($1,$2,$3,$4,$5) RETURNING id`, [poId, g.product_id, g.qty, g.base_price, transportCharge]);
       const poItemId = li.rows[0].id; total += lineTotal;
       for (const fr of g.rows) {
         await client.query(`INSERT INTO order_item_allocations (order_item_id,farmer_id,farmer_order_id,quantity,unit_price,status,payment_status)

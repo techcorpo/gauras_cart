@@ -40,7 +40,7 @@ export async function GET(req, { params }) {
     const ids = orders.rows.map(o => o.id); let byOrder = {};
     if (ids.length) {
       const items = await client.query(
-        `SELECT oi.id, oi.order_id, oi.quantity, oi.unit_price, oi.line_total, p.name AS product_name, p.unit
+        `SELECT oi.id, oi.order_id, oi.quantity, oi.unit_price, oi.line_total + COALESCE(oi.transport_charge, 0) AS line_total, p.name AS product_name, p.unit
          FROM order_items oi JOIN products p ON p.id=oi.product_id WHERE oi.order_id = ANY($1)`,
         [ids]
       );

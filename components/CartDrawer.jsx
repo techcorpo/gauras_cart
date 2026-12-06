@@ -40,9 +40,9 @@ export default function CartDrawer() {
     try {
       const { profile } = await Farmer.settings();
       if (!profile.address || !profile.block_id) {
-        toast(t('Please update your address and block in Settings before placing an order'));
         cart.setOpen(false);
-        router.push('/farmer/settings');
+        const missing = !profile.address && !profile.block_id ? 'address-and-block' : !profile.address ? 'address' : 'block';
+        router.push(`/farmer/settings?checkoutMissing=${missing}`);
         setBusy(false);
         return;
       }

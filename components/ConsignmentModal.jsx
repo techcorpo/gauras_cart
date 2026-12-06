@@ -7,6 +7,7 @@ export default function ConsignmentModal({ orders, selectedId, onClose, onSubmit
   const [selected, setSelected] = useState(new Set(selectedId ? [selectedId] : []));
   const [driver, setDriver] = useState('');
   const [vehicle, setVehicle] = useState('');
+  const [vehicleType, setVehicleType] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -19,9 +20,10 @@ export default function ConsignmentModal({ orders, selectedId, onClose, onSubmit
     if (selected.size === 0) return;
     setSaving(true);
     try {
-      await onSubmit({ order_ids: [...selected], driver_name: driver, vehicle_no: vehicle, notes });
+      await onSubmit({ order_ids: [...selected], driver_name: driver, vehicle_no: vehicle, demo_vehicle_type: vehicleType || null, notes });
       onClose();
-    } finally { setSaving(false); }
+    } catch { /* The caller displays the error and leaves the form open. */ }
+    finally { setSaving(false); }
   }
 
   return (
@@ -53,6 +55,19 @@ export default function ConsignmentModal({ orders, selectedId, onClose, onSubmit
               <div className="label">{t('Vehicle No')}</div>
               <input className="input" value={vehicle} onChange={e => setVehicle(e.target.value)} placeholder={t('Vehicle No')} />
             </div>
+          </div>
+          <div>
+            <div className="label">{t('Demo vehicle')}</div>
+            <select className="input" value={vehicleType} onChange={e => {
+              const type = e.target.value; setVehicleType(type);
+              if (type === 'mini_truck') { setDriver('Demo Driver A'); setVehicle('MP-DEMO-101'); }
+              if (type === 'tempo') { setDriver('Demo Driver B'); setVehicle('MP-DEMO-202'); }
+            }}>
+              <option value="">{t('No demo vehicle')}</option>
+              <option value="mini_truck">{t('Mini truck')} — MP-DEMO-101</option>
+              <option value="tempo">{t('Tempo')} — MP-DEMO-202</option>
+            </select>
+            <p className="mt-1 text-xs text-slate-500">{t('Selecting a demo vehicle fills sample driver and vehicle details. Tracking is simulated.')}</p>
           </div>
           <div>
             <div className="label">{t('Notes')}</div>

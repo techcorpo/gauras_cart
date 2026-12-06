@@ -7,7 +7,7 @@ export async function GET(req) {
   try {
     const u = requireRole(req, 'distributor');
     const orgId = await getOrgId(u.id);
-    const r = await query(`SELECT oi.id AS order_item_id,oi.quantity,oi.unit_price,oi.line_total,oi.aggregated_into,
+    const r = await query(`SELECT oi.id AS order_item_id,oi.quantity,oi.unit_price,oi.line_total + COALESCE(oi.transport_charge, 0) AS line_total,oi.aggregated_into,
       o.id AS order_id,o.order_number,o.season,o.created_at,o.payment_status AS order_payment,
       u.id AS farmer_id,u.full_name AS farmer_name,b.name AS block_name,
       p.id AS product_id,p.name AS product_name,p.unit,p.manufacturer_id,mo.name AS manufacturer_name

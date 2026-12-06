@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getClient } from '../../../../../lib/db';
 import { getAuthUser } from '../../../../../lib/auth';
 import { getOrgId } from '../../../../../lib/orgs';
+import { notifyFarmers } from '../../../../../lib/orderNotifications';
 const ALLOWED = ['confirmed','shipped','delivered','cancelled'];
 export async function PATCH(req, { params }) {
   const client = await getClient();
@@ -19,6 +20,7 @@ export async function PATCH(req, { params }) {
     if (ord.rows[0].buyer_org_id) {
       await client.query(`UPDATE order_item_allocations SET status=$1 WHERE order_item_id IN (SELECT id FROM order_items WHERE order_id=$2)`, [status, params.id]);
     }
+    if (user.role === 'manufacturer') await notifyFarmers(client, params.id, 'status', status);
     await client.query('COMMIT');
     return NextResponse.json({ message: 'Status updated', status });
   } catch (e) { await client.query('ROLLBACK'); return NextResponse.json({ error: e.error||'Failed' }, { status: e.status||500 }); }

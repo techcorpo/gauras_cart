@@ -1,5 +1,8 @@
+const { PHASE_DEVELOPMENT_SERVER } = require('next/constants');
+
 /** @type {import('next').NextConfig} */
-const nextConfig = {
+module.exports = (phase) => ({
   reactStrictMode: true,
-};
-module.exports = nextConfig;
+  // Keep development chunks separate from production builds.
+  distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
+});

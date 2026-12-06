@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getClient } from '../../../../../lib/db';
 import { getAuthUser } from '../../../../../lib/auth';
 import { getOrgId } from '../../../../../lib/orgs';
+import { notifyFarmers } from '../../../../../lib/orderNotifications';
 const PAY = ['pending','paid','partial','failed'];
 const METHODS = ['cash','online','upi','cheque','neft','rtgs','bank_deposit'];
 
@@ -48,6 +49,7 @@ export async function PATCH(req, { params }) {
           [orgId, params.id, base, kind, rate, amount]);
       }
     }
+    if (user.role === 'manufacturer') await notifyFarmers(client, params.id, 'payment', payment_status, { directOnly: true });
     await client.query('COMMIT');
     return NextResponse.json({ message: 'Payment updated', payment_status });
   } catch (e) {

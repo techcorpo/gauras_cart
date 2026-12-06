@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getClient } from '../../../../../../lib/db';
 import { getAuthUser } from '../../../../../../lib/auth';
 import { getOrgId } from '../../../../../../lib/orgs';
+import { notifyFarmers } from '../../../../../../lib/orderNotifications';
 
 export async function PUT(req, { params }) {
   const client = await getClient();
@@ -41,9 +42,9 @@ export async function PUT(req, { params }) {
     await client.query('BEGIN');
     const oldQty = Number(item.rows[0].quantity);
     const transportCharge = oldQty ? Number(item.rows[0].transport_charge || 0) * qty / oldQty : 0;
-    const lineTotal = qty * Number(item.rows[0].unit_price) + transportCharge;
-    await client.query('UPDATE order_items SET quantity=$1, transport_charge=$2, line_total=$3, updated_at=now() WHERE id=$4', [qty, transportCharge, lineTotal, params.itemId]);
-    await client.query('UPDATE orders SET total_amount=(SELECT COALESCE(SUM(line_total),0) FROM order_items WHERE order_id=$1), updated_at=now() WHERE id=$1', [params.id]);
+    await client.query('UPDATE order_items SET quantity=$1, transport_charge=$2, updated_at=now() WHERE id=$3', [qty, transportCharge, params.itemId]);
+    await client.query('UPDATE orders SET total_amount=(SELECT COALESCE(SUM(line_total + COALESCE(transport_charge, 0)),0) FROM order_items WHERE order_id=$1), updated_at=now() WHERE id=$1', [params.id]);
+    if (user.role === 'manufacturer') await notifyFarmers(client, params.id, 'quantity', null);
     await client.query('COMMIT');
     return NextResponse.json({ ok: true });
   } catch (e) {

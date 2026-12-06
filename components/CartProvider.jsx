@@ -1,13 +1,29 @@
 'use client';
-import { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 
 const CartCtx = createContext(null);
 
 // Cart holds farmer's selected products. Each line keeps the full product
 // (incl. distributor_id) so we can split into per-distributor orders at checkout.
-export function CartProvider({ children }) {
+export function CartProvider({ children, userId }) {
   const [items, setItems] = useState([]);   // [{ product, quantity }]
   const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (userId) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(`cart:${userId}`) || '[]');
+        if (Array.isArray(saved)) setItems(saved.filter((line) => line?.product?.id && Number.isFinite(line.quantity) && line.quantity > 0));
+      } catch { /* Ignore unavailable or invalid browser storage. */ }
+    }
+    setLoaded(true);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!loaded || !userId) return;
+    try { localStorage.setItem(`cart:${userId}`, JSON.stringify(items)); } catch { /* Storage can be disabled or full. */ }
+  }, [items, loaded, userId]);
 
   const add = useCallback((product, qty = 1) => {
     setItems((prev) => {

@@ -14,6 +14,33 @@ export default function FarmerSettings() {
   const [districtId, setDistrictId] = useState('');
   const [blockId, setBlockId] = useState('');
   const [pin, setPin] = useState({ current:'', next:'', confirm:'' });
+  const [checkoutMessage, setCheckoutMessage] = useState('');
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const missing = url.searchParams.get('checkoutMissing');
+    const messages = {
+      address: 'Please add and save your address, then return to your cart and place the order again.',
+      block: 'Please select and save your block, then return to your cart and place the order again.',
+      'address-and-block': 'Please add and save your address and block, then return to your cart and place the order again.',
+    };
+    if (messages[missing]) {
+      setCheckoutMessage(messages[missing]);
+    }
+  }, []);
+
+  function dismissCheckoutMessage() {
+    setCheckoutMessage('');
+    const url = new URL(window.location.href);
+    url.searchParams.delete('checkoutMissing');
+    window.history.replaceState(window.history.state, '', url.toString());
+  }
+
+  useEffect(() => {
+    if (!checkoutMessage) return;
+    const timer = setTimeout(dismissCheckoutMessage, 12000);
+    return () => clearTimeout(timer);
+  }, [checkoutMessage]);
 
   useEffect(() => {
     (async () => {
@@ -37,6 +64,12 @@ export default function FarmerSettings() {
 
   return (
     <FodderShell role="farmer">
+      {checkoutMessage && (
+        <div role="alert" className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[2000] w-[calc(100%-2rem)] max-w-lg flex items-start gap-4 rounded-lg border border-amber-400 bg-amber-100 px-4 py-3 text-sm text-amber-950 shadow-xl">
+          <span className="flex-1">{t(checkoutMessage)}</span>
+          <button type="button" onClick={dismissCheckoutMessage} aria-label={t('Close')} className="text-xl leading-none">&times;</button>
+        </div>
+      )}
       <h1 className="text-2xl font-extrabold mb-1">{t('Settings')}</h1>
       <p className="text-sm text-slate-500 mb-6">{t('Update your profile and location.')}</p>
 
@@ -55,7 +88,7 @@ export default function FarmerSettings() {
             <div><div className="label">{t('Confirm New PIN')}</div><input className="input tracking-[0.35em] text-center font-bold" type="password" inputMode="numeric" maxLength={4} value={pin.confirm} onChange={e=>setPin({...pin,confirm:e.target.value.replace(/[^0-9]/g,'').slice(0,4)})} /></div>
           </div>
         </div>
-        <div className="mt-4 text-right"><button className="btn btn-primary" onClick={async()=>{ if(!p.full_name.trim()){toast(t('Name is required'));return;} if(!p.phone.trim()){toast(t('Mobile number is required'));return;} if(pin.next || pin.confirm || pin.current){ if(pin.next!==pin.confirm){toast(t('PINs do not match'));return;} if(!/^[0-9]{4}$/.test(pin.next)){toast(t('New PIN must be exactly 4 digits'));return;} if(!pin.current){toast(t('Current PIN is required to change PIN'));return;} } try{ await Farmer.saveProfile(p.full_name,p.phone,p.email,p.address,pin.current||null,pin.next||null); setPin({current:'',next:'',confirm:''}); toast(t('Profile saved')); }catch(e){toast(e.message);} }}>{t('Save Profile')}</button></div>
+        <div className="mt-4 text-right"><button className="btn btn-primary" onClick={async()=>{ if(!p.full_name.trim()){toast(t('Name is required'));return;} if(!p.phone.trim()){toast(t('Mobile number is required'));return;} if(pin.next || pin.confirm || pin.current){ if(pin.next!==pin.confirm){toast(t('PINs do not match'));return;} if(!/^[0-9]{4}$/.test(pin.next)){toast(t('New PIN must be exactly 4 digits'));return;} if(!pin.current){toast(t('Current PIN is required to change PIN'));return;} } try{ await Farmer.saveProfile(p.full_name,p.phone,p.email,p.address,pin.current||null,pin.next||null); setPin({current:'',next:'',confirm:''}); setCheckoutMessage('Profile saved'); }catch(e){toast(e.message);} }}>{t('Save Profile')}</button></div>
       </div>
 
       <div className="card p-6">
@@ -72,7 +105,7 @@ export default function FarmerSettings() {
             </select>
           </div>
         </div>
-        <div className="mt-4 text-right"><button className="btn btn-primary" onClick={async()=>{ if(!districtId){toast(t('Select a district'));return;} try{ await Farmer.saveLocation(districtId, blockId); toast(t('Location saved')); }catch(e){toast(e.message);} }}>{t('Save Location')}</button></div>
+        <div className="mt-4 text-right"><button className="btn btn-primary" onClick={async()=>{ if(!districtId){toast(t('Select a district'));return;} try{ await Farmer.saveLocation(districtId, blockId); setCheckoutMessage('Location saved'); }catch(e){toast(e.message);} }}>{t('Save Location')}</button></div>
       </div>
     </FodderShell>
   );
